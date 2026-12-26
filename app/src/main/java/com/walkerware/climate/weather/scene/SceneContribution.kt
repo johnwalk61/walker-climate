@@ -5,7 +5,7 @@ import java.net.URLEncoder
 import java.util.Locale
 
 object SceneContribution {
-    private const val NEW_ISSUE = "https://github.com/johnwalk61/Overcast/issues/new"
+    private const val NEW_ISSUE = "https://github.com/johnwalk61/walker-climate/issues/new"
     private const val TEMPLATE = "scene_contribution.yml"
 
     // The keys match the field ids in .github/ISSUE_TEMPLATE/scene_contribution.yml.

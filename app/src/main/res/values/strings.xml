@@ -167,6 +167,15 @@
     <string name="weather_icon_style_tabler" translatable="false">Tabler</string>
     <string name="widget_weather_description">Temperature and conditions, with no background</string>
     <string name="widget_weather_label" translatable="false">Climate</string>
+    <string name="update_check_title">Check for updates</string>
+    <string name="update_check_idle">Check for the latest version</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_up_to_date">You\'re up to date (v%1$s)</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_now">Update</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_install_permission">Allow installs from Climate in system settings, then tap Update again.</string>
     <string name="widget_time_label" translatable="false">Climate + time</string>
     <string name="widget_time_description">Clock and date with temperature and forecast</string>
     <string name="widget_time_daily_label" translatable="false">Climate + time daily</string>

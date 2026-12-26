@@ -12,7 +12,7 @@ import java.net.URL
 import java.net.URLEncoder
 
 internal object ProviderHttp {
-    const val USER_AGENT = "Overcast/1.0 github.com/johnwalk61/Overcast"
+    const val USER_AGENT = "Overcast/1.0 github.com/johnwalk61/walker-climate"
     private const val TIMEOUT_MS = 15_000
 
     fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")

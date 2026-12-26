@@ -28,7 +28,7 @@ import com.walkerware.climate.utils.HapticUtil
 fun RepoDetailsRow(
     modifier: Modifier = Modifier,
     profileUrl: String = "https://github.com/johnwalk61",
-    repoUrl: String = "https://github.com/johnwalk61/Overcast",
+    repoUrl: String = "https://github.com/johnwalk61/walker-climate",
 ) {
     val context = LocalContext.current
     val view = LocalView.current

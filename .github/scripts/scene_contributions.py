@@ -11,9 +11,9 @@ import sys
 import urllib.request
 from pathlib import Path
 
-REPO = os.environ.get("GITHUB_REPOSITORY", "johnwalk61/Overcast")
-LIVE_CATALOG = "https://raw.githubusercontent.com/johnwalk61/Overcast/main/app/src/main/assets/scenes.json"
-GLOBE = "https://github.com/johnwalk61/Overcast/tree/main/scenes"
+REPO = os.environ.get("GITHUB_REPOSITORY", "johnwalk61/walker-climate")
+LIVE_CATALOG = "https://raw.githubusercontent.com/johnwalk61/walker-climate/main/app/src/main/assets/scenes.json"
+GLOBE = "https://github.com/johnwalk61/walker-climate/tree/main/scenes"
 MARKER = "<!-- scene-check -->"
 LABEL = "scene"
 SAME_PLACE_KM = 25

@@ -134,7 +134,7 @@ private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast) {
     }
     val tempHeightDp = (tempBitmap.height / density).dp
     val timeHeightDp = (timeBitmap.height / density).dp
-    val iconSize = if (wide) 24.dp else 30.dp
+    val iconSize = if (wide) 42.dp else 38.dp
 
     WidgetSurface(mode, current) {
         Column(

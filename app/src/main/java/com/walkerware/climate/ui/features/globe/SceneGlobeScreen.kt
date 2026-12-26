@@ -501,7 +501,7 @@ private suspend fun loadLand(context: Context): List<LandRing> = withContext(Dis
     context.assets.open("land.csv").bufferedReader().useLines { lines -> lines.mapNotNull(LandRing::parse).toList() }
 }
 
-private const val SCENE_GLOBE_URL = "https://github.com/johnwalk61/Overcast/tree/main/scenes"
+private const val SCENE_GLOBE_URL = "https://github.com/johnwalk61/walker-climate/tree/main/scenes"
 private const val STARS = 700
 private const val BRIGHT_STARS = 90
 private const val LANDMARK_BASE = 62f

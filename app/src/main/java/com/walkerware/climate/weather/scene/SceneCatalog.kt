@@ -24,7 +24,7 @@ import java.security.MessageDigest
 // Everyone downloads the same whole catalogue, every pack of it, and the place is matched on the device,
 // so requests never hint at a location.
 object SceneCatalog {
-    private const val URL_BASE = "https://raw.githubusercontent.com/johnwalk61/Overcast/main/app/src/main/assets/"
+    private const val URL_BASE = "https://raw.githubusercontent.com/johnwalk61/walker-climate/main/app/src/main/assets/"
     private const val FILE = "scenes.json"
     private const val PACKS_DIR = "scene_packs"
     private const val PREFS = "scene_catalog"

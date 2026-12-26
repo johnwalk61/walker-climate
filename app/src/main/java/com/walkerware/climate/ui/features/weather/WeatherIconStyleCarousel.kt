@@ -70,7 +70,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val CYCLE_MS = 3_000L
-private const val ICON_PACK_GUIDE_URL = "https://github.com/johnwalk61/Overcast/blob/main/docs/ICON_PACKS.md"
+private const val ICON_PACK_GUIDE_URL = "https://github.com/johnwalk61/walker-climate/blob/main/docs/ICON_PACKS.md"
 private val SLOTS = WeatherIconSlot.entries
 private val ZIP_TYPES = arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
 

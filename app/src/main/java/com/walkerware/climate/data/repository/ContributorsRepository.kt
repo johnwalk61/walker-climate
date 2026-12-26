@@ -100,7 +100,7 @@ class ContributorsRepository(context: Context) {
         private const val KEY_CONTRIBUTORS_CACHE = "contributors_cache"
         private const val KEY_CONTRIBUTORS_LAST_FETCH = "contributors_last_fetch"
         private const val CACHE_EXPIRATION_MS = 24 * 60 * 60 * 1000L // 24 hours
-        private const val GITHUB_API_URL = "https://api.github.com/repos/johnwalk61/Overcast/contributors?per_page=30"
+        private const val GITHUB_API_URL = "https://api.github.com/repos/johnwalk61/walker-climate/contributors?per_page=30"
 
         @Volatile
         private var instance: ContributorsRepository? = null

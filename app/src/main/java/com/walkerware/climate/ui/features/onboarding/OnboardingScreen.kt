@@ -298,7 +298,7 @@ private fun WelcomeStep(onNext: () -> Unit) {
                     .clip(RoundedCornerShape(100.dp))
                     .background(MaterialTheme.colorScheme.primaryContainer)
                     .clickable {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/johnwalk61/Overcast".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        context.startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/johnwalk61/walker-climate".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     }
                     .padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically,

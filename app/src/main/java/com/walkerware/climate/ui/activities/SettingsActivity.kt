@@ -26,6 +26,7 @@ import com.walkerware.climate.R
 import com.walkerware.climate.data.repository.SettingsRepository
 import com.walkerware.climate.supporter.SupporterSection
 import com.walkerware.climate.ui.components.ContributeSection
+import com.walkerware.climate.ui.components.UpdateCard
 import com.walkerware.climate.ui.components.SettingsScaffold
 import com.walkerware.climate.ui.components.dialogs.AboutSection
 import com.walkerware.climate.ui.core.containers.RoundedCardContainer
@@ -86,6 +87,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPage: (SettingsPage) -> Unit, onOpe
         val itemModifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)
         SupporterSection(itemModifier)
         ContributeSection(onOpenSceneGlobe, itemModifier)
+        UpdateCard(itemModifier)
         Spacer(Modifier.height(16.dp))
         SettingsPageList(developerMode, onOpenPage, itemModifier)
         Spacer(Modifier.height(32.dp))

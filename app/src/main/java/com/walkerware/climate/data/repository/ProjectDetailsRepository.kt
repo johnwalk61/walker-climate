@@ -91,7 +91,7 @@ class ProjectDetailsRepository(context: Context) {
         private const val KEY_PROJECT_DETAILS_CACHE = "project_details_cache"
         private const val KEY_PROJECT_DETAILS_LAST_FETCH = "project_details_last_fetch"
         private const val CACHE_EXPIRATION_MS = 24 * 60 * 60 * 1000L // 24 hours
-        private const val PROJECT_DETAILS_URL = "https://api.github.com/repos/johnwalk61/Overcast"
+        private const val PROJECT_DETAILS_URL = "https://api.github.com/repos/johnwalk61/walker-climate"
 
         @Volatile
         private var instance: ProjectDetailsRepository? = null

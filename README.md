@@ -7,9 +7,9 @@
 An immersive weather app for Android built with Material 3 Expressive, by WalkerWare. Integrates with Walker Island and Walker Info.
 
 <p align="center">
-  <a href="https://github.com/johnwalk61/Overcast/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/johnwalk61/Overcast?style=for-the-badge&logo=android&logoColor=%23fff&labelColor=%2348C&color=%2348C"></a>
-  <a href="https://github.com/johnwalk61/Overcast/issues/new?template=bug_report.yml"><img alt="Report a bug" src="https://img.shields.io/badge/Report-a%20bug-2a6?style=for-the-badge&logo=openbugbounty&logoColor=%23fff&labelColor=%232a6"></a>
-  <a href="https://github.com/johnwalk61/Overcast/issues/new?template=feature_request.yml"><img alt="Request a feature" src="https://img.shields.io/badge/Request-a%20feature-a26?style=for-the-badge&logo=apachespark&logoColor=%23fff&labelColor=%23a26"></a>
+  <a href="https://github.com/johnwalk61/walker-climate/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/johnwalk61/walker-climate?style=for-the-badge&logo=android&logoColor=%23fff&labelColor=%2348C&color=%2348C"></a>
+  <a href="https://github.com/johnwalk61/walker-climate/issues/new?template=bug_report.yml"><img alt="Report a bug" src="https://img.shields.io/badge/Report-a%20bug-2a6?style=for-the-badge&logo=openbugbounty&logoColor=%23fff&labelColor=%232a6"></a>
+  <a href="https://github.com/johnwalk61/walker-climate/issues/new?template=feature_request.yml"><img alt="Request a feature" src="https://img.shields.io/badge/Request-a%20feature-a26?style=for-the-badge&logo=apachespark&logoColor=%23fff&labelColor=%23a26"></a>
 </p>
 
 <p align="center">
@@ -20,7 +20,7 @@ An immersive weather app for Android built with Material 3 Expressive, by Walker
 
 
 <p align="center">
-<a href="https://github.com/johnwalk61/Overcast/tree/main/scenes"><img width="45%" alt="scenes" src="https://github.com/user-attachments/assets/d0b9412a-c3ef-450b-a826-f2af35f2dbe1" /></a>
+<a href="https://github.com/johnwalk61/walker-climate/tree/main/scenes"><img width="45%" alt="scenes" src="https://github.com/user-attachments/assets/d0b9412a-c3ef-450b-a826-f2af35f2dbe1" /></a>
 </p>
 
 
@@ -113,7 +113,7 @@ Apps that support Gadgetbridge's weather broadcast work too. Turn them on in Set
 You need Android Studio with a recent Android SDK (the project compiles against API 37.1) and JDK 21.
 
 ```bash
-git clone https://github.com/johnwalk61/Overcast.git
+git clone https://github.com/johnwalk61/walker-climate.git
 cd Overcast
 ./gradlew assembleGithubDebug
 ```
@@ -122,7 +122,7 @@ The debug APK is written to `app/build/outputs/apk/github/debug/`.
 
 ## Contributing
 
-Bug reports, feature requests and pull requests are welcome. Use the [issue templates](https://github.com/johnwalk61/Overcast/issues/new/choose) to report a problem or suggest something.
+Bug reports, feature requests and pull requests are welcome. Use the [issue templates](https://github.com/johnwalk61/walker-climate/issues/new/choose) to report a problem or suggest something.
 
 Please read the [code of conduct](CODE_OF_CONDUCT.md) and the [security policy](SECURITY.md) before contributing.
 

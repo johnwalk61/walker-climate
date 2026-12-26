@@ -219,7 +219,7 @@ fun AboutSection(
                     Button(
                         onClick = {
                             HapticUtil.performUIHaptic(view)
-                            val websiteUrl = "https://github.com/johnwalk61/Overcast"
+                            val websiteUrl = "https://github.com/johnwalk61/walker-climate"
                             val intent = Intent(Intent.ACTION_VIEW, websiteUrl.toUri())
                             context.startActivity(intent)
                         },
@@ -245,7 +245,7 @@ fun AboutSection(
                     Button(
                         onClick = {
                             HapticUtil.performUIHaptic(view)
-                            val issuesUri = "https://github.com/johnwalk61/Overcast/issues/new".toUri()
+                            val issuesUri = "https://github.com/johnwalk61/walker-climate/issues/new".toUri()
                             val intent = Intent(Intent.ACTION_VIEW, issuesUri)
                             context.startActivity(intent)
                         },
