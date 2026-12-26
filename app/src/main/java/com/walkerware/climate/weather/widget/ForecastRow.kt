@@ -78,12 +78,13 @@ internal fun ForecastRow(
     height: Dp,
     modifier: GlanceModifier = GlanceModifier,
     gap: Dp = 3.dp,
+    boost: Float = 1f,
 ) {
     val context = LocalContext.current
     val resources = context.resources
     val density = resources.displayMetrics.density
     val fontScale = context.widgetFontScale
-    val textScale = DpSize(width, height).textScale(DpSize(320.dp, 120.dp))
+    val textScale = DpSize(width, height).textScale(DpSize(320.dp, 120.dp)) * boost
     val textColor = widgetTextColor(mode)
     val textArgb = WIDGET_TEXT_ARGB
     val textTint = widgetTextTint(mode)

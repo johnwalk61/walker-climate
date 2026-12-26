@@ -100,12 +100,18 @@ private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast) {
     val shadow = mode == WidgetBackground.NONE
     val wide = size.width >= 300.dp
 
-    val showStrip = data.forecast.isNotEmpty() && size.height >= 118.dp
-    val stripHeight = if (showStrip) (size.height * 0.36f).coerceIn(56.dp, 120.dp) else 0.dp
+    // Strip gets a generous share, but the hero row always keeps enough
+    // height for the big glyphs plus their date/subtitle lines, so nothing
+    // overflows into the strip (the lines have real measured height, font
+    // scaling included — reserve generously for them).
+    val desiredStrip = (size.height * 0.46f).coerceIn(80.dp, 150.dp)
+    val maxStrip = (size.height - padding * 2 - 78.dp).coerceAtLeast(0.dp)
+    val stripHeight = if (data.forecast.isNotEmpty()) desiredStrip.coerceAtMost(maxStrip) else 0.dp
+    val showStrip = stripHeight >= 60.dp
+    val effectiveStrip = if (showStrip) stripHeight else 0.dp
     val stripGap = if (showStrip) padding * 0.5f else 0.dp
-    val heroHeight = size.height - padding * 2 - stripHeight - stripGap
-    // Leave room for the date/subtitle line under the big glyphs.
-    val imageHeight = (heroHeight - if (wide) 20.dp else 44.dp).coerceAtLeast(24.dp)
+    val heroHeight = size.height - padding * 2 - effectiveStrip - stripGap
+    val imageHeight = (heroHeight - if (wide) 40.dp else 48.dp).coerceAtLeast(24.dp)
 
     val zone = ZoneId.systemDefault()
     val nowInstant = Instant.ofEpochMilli(current.now).atZone(zone)
@@ -235,6 +241,7 @@ private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast) {
                     width = size.width - padding * 2,
                     height = stripHeight,
                     gap = padding * 0.35f,
+                    boost = 1.4f,
                     modifier = GlanceModifier.fillMaxWidth().height(stripHeight),
                 )
             }
