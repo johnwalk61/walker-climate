@@ -12,10 +12,10 @@ There are two ways in:
 ### 1. Declare it
 
 ```xml
-<uses-permission android:name="com.sameerasw.overcast.permission.READ_WEATHER" />
+<uses-permission android:name="com.walker.walkerclimate.permission.READ_WEATHER" />
 
 <queries>
-    <package android:name="com.sameerasw.overcast" />
+    <package android:name="com.walker.walkerclimate" />
 </queries>
 ```
 
@@ -24,7 +24,7 @@ There are two ways in:
 `READ_WEATHER` is a runtime permission, so request it like location or camera. Overcast has to be installed first, because it's the app that defines the permission.
 
 ```kotlin
-private const val READ_WEATHER = "com.sameerasw.overcast.permission.READ_WEATHER"
+private const val READ_WEATHER = "com.walker.walkerclimate.permission.READ_WEATHER"
 
 val askForWeather = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
     if (granted) loadWeather()
@@ -38,7 +38,7 @@ askForWeather.launch(READ_WEATHER)
 Query off the main thread.
 
 ```kotlin
-val uri = Uri.parse("content://com.sameerasw.overcast.weather/current")
+val uri = Uri.parse("content://com.walker.walkerclimate.weather/current")
 
 contentResolver.query(uri, arrayOf("location", "temperature_c", "condition_text", "icon_uri"), null, null, null)?.use { row ->
     if (row.moveToFirst()) {
@@ -57,7 +57,7 @@ There are no rows until Overcast has loaded weather for the first time. Pass `nu
 While your app is running, watch for changes:
 
 ```kotlin
-contentResolver.registerContentObserver(Uri.parse("content://com.sameerasw.overcast.weather"), true, observer)
+contentResolver.registerContentObserver(Uri.parse("content://com.walker.walkerclimate.weather"), true, observer)
 ```
 
 To be told while it isn't running, add a receiver. Overcast only sends this to apps that hold the permission. It carries no data, so query the provider when it arrives.
@@ -65,7 +65,7 @@ To be told while it isn't running, add a receiver. Overcast only sends this to a
 ```xml
 <receiver android:name=".WeatherReceiver" android:exported="true">
     <intent-filter>
-        <action android:name="com.sameerasw.overcast.action.WEATHER_UPDATED" />
+        <action android:name="com.walkerware.climate.action.WEATHER_UPDATED" />
     </intent-filter>
 </receiver>
 ```
@@ -74,7 +74,7 @@ Both also fire when the user changes their icon style or units. Overcast refresh
 
 ## Tables
 
-All of these are under `content://com.sameerasw.overcast.weather/`.
+All of these are under `content://com.walker.walkerclimate.weather/`.
 
 - Numbers are always metric. Convert them with the `*_unit` columns if you want to match the user's choice.
 - Times are in milliseconds since 1970. `date` is a day in the place's time zone, like `2026-12-25`.
@@ -168,11 +168,11 @@ It's sent when a toggle is turned on and after every weather update.
 
 ## Trying it out
 
-The normal adb shell can't hold the permission, so this needs root. An emulator image without Google Play works:
+The normal adb shell can't hold the permission, so this needs root. A plain emulator image works:
 
 ```bash
 adb root
-adb shell content query --uri content://com.sameerasw.overcast.weather/current
+adb shell content query --uri content://com.walker.walkerclimate.weather/current
 ```
 
 ## Privacy

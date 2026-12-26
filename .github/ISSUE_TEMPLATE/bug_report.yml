@@ -2,7 +2,7 @@ name: Bug Report
 description: Report a bug in the Essentials Android app
 title: "[Bug]: "
 labels: ["bug"]
-assignees: ["sameerasw"]
+assignees: ["johnwalk61"]
 body:
   - type: markdown
     attributes:

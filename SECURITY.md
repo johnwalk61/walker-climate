@@ -2,4 +2,4 @@
 
 ## Reporting a Vulnerability
 
-Please reach out to mail@sameerasw.com or GitHub issues if acceptable.
+Please reach out via GitHub issues if acceptable.

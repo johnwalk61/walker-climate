@@ -16,8 +16,8 @@
 }
 
 # Weather Data models for Gson
--keep class com.sameerasw.overcast.weather.model.** { *; }
--keepclassmembers class com.sameerasw.overcast.weather.model.** { *; }
+-keep class com.walker.walkerclimate.weather.model.** { *; }
+-keepclassmembers class com.walker.walkerclimate.weather.model.** { *; }
 
 # Keep ViewModel constructors for reflection-based instantiation
 -keepclassmembers class * extends androidx.lifecycle.ViewModel {

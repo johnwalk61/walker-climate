@@ -1,16 +1,15 @@
-# Overcast ☁️
+# Climate ☁️
 <p align="center">
 <img width="100" height="100" alt="ic_playstore" src="https://github.com/user-attachments/assets/2f3e9b3f-6d22-48f4-af5c-91d9a1723258" />
-<a href="https://play.google.com/store/apps/details?id=com.sameerasw.overcast&pcampaignid=web_share"> <img width="350" alt="image" src="https://github.com/user-attachments/assets/babf6b39-5634-406b-9ecd-1cab2e61276b" /> </a>
+<img width="350" alt="image" src="https://github.com/user-attachments/assets/babf6b39-5634-406b-9ecd-1cad2e61276b" />
 </p>
 
-Weather is also Essential.
-An immersive weather app for Android built with Material 3 Expressive. Further integrate with [Essentials](https://github.com/sameerasw/essentials) island and brief.
+An immersive weather app for Android built with Material 3 Expressive, by WalkerWare. Integrates with Walker Island and Walker Info.
 
 <p align="center">
-  <a href="https://github.com/sameerasw/Overcast/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/sameerasw/Overcast?style=for-the-badge&logo=android&logoColor=%23fff&labelColor=%2348C&color=%2348C"></a>
-  <a href="https://github.com/sameerasw/Overcast/issues/new?template=bug_report.yml"><img alt="Report a bug" src="https://img.shields.io/badge/Report-a%20bug-2a6?style=for-the-badge&logo=openbugbounty&logoColor=%23fff&labelColor=%232a6"></a>
-  <a href="https://github.com/sameerasw/Overcast/issues/new?template=feature_request.yml"><img alt="Request a feature" src="https://img.shields.io/badge/Request-a%20feature-a26?style=for-the-badge&logo=apachespark&logoColor=%23fff&labelColor=%23a26"></a>
+  <a href="https://github.com/johnwalk61/Overcast/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/johnwalk61/Overcast?style=for-the-badge&logo=android&logoColor=%23fff&labelColor=%2348C&color=%2348C"></a>
+  <a href="https://github.com/johnwalk61/Overcast/issues/new?template=bug_report.yml"><img alt="Report a bug" src="https://img.shields.io/badge/Report-a%20bug-2a6?style=for-the-badge&logo=openbugbounty&logoColor=%23fff&labelColor=%232a6"></a>
+  <a href="https://github.com/johnwalk61/Overcast/issues/new?template=feature_request.yml"><img alt="Request a feature" src="https://img.shields.io/badge/Request-a%20feature-a26?style=for-the-badge&logo=apachespark&logoColor=%23fff&labelColor=%23a26"></a>
 </p>
 
 <p align="center">
@@ -21,8 +20,7 @@ An immersive weather app for Android built with Material 3 Expressive. Further i
 
 
 <p align="center">
-<a href="https://crowdin.com/project/overcast"><img width="45%" alt="Translate" src="https://github.com/user-attachments/assets/ab3e1f2b-74f0-45a3-97f8-4ad31a3b8fd8" /></a>
-<a href="https://sameerasw.com/overcast/globe"><img width="45%" alt="scenes" src="https://github.com/user-attachments/assets/d0b9412a-c3ef-450b-a826-f2af35f2dbe1" /></a>
+<a href="https://github.com/johnwalk61/Overcast/tree/main/scenes"><img width="45%" alt="scenes" src="https://github.com/user-attachments/assets/d0b9412a-c3ef-450b-a826-f2af35f2dbe1" /></a>
 </p>
 
 
@@ -62,9 +60,9 @@ Weather icons can be replaced with your own by importing a zip file. See the [ic
 
 ## Essentials integration
 
-Overcast is a Dynamic Island provider for [Essentials](https://github.com/sameerasw/essentials). Essentials binds to Overcast's island service once the user enables it there, and Overcast pushes its own icons, text and the expanded view.
+Overcast is a Dynamic Island provider for [Essentials](https://github.com/johnwalk61/walker-island). Essentials binds to Overcast's island service once the user enables it there, and Overcast pushes its own icons, text and the expanded view.
 
-- The service is declared with the `com.sameerasw.island.PROVIDER` action and only accepts the Essentials package.
+- The service is declared with the `island provider` action and only accepts the Essentials package.
 - The compact pill and line are sent as data; the expanded view is rendered by Overcast and embedded by Essentials.
 - Island options (when to show, alert peeks, effects) live in Overcast's settings.
 
@@ -115,7 +113,7 @@ Apps that support Gadgetbridge's weather broadcast work too. Turn them on in Set
 You need Android Studio with a recent Android SDK (the project compiles against API 37.1) and JDK 21.
 
 ```bash
-git clone https://github.com/sameerasw/Overcast.git
+git clone https://github.com/johnwalk61/Overcast.git
 cd Overcast
 ./gradlew assembleGithubDebug
 ```
@@ -124,9 +122,7 @@ The debug APK is written to `app/build/outputs/apk/github/debug/`.
 
 ## Contributing
 
-Bug reports, feature requests and pull requests are welcome. Use the [issue templates](https://github.com/sameerasw/Overcast/issues/new/choose) to report a problem or suggest something.
-
-Help translate Overcast into your language on [Crowdin](https://crowdin.com/project/overcast).
+Bug reports, feature requests and pull requests are welcome. Use the [issue templates](https://github.com/johnwalk61/Overcast/issues/new/choose) to report a problem or suggest something.
 
 Please read the [code of conduct](CODE_OF_CONDUCT.md) and the [security policy](SECURITY.md) before contributing.
 
@@ -142,7 +138,5 @@ Please read the [code of conduct](CODE_OF_CONDUCT.md) and the [security policy](
 
 
 <p align="center">
-  <a href="https://www.reddit.com/r/MadebySameerasw"><img  width="49%"  alt=" reddit-banner" src="https://github.com/user-attachments/assets/a5197458-d64a-4c6a-a6a3-9e1f36030205" /></a>
-  <a href="https://t.me/tidwib"><img  width="49%"  alt=" telegram-banner" src="https://github.com/user-attachments/assets/425b3cc1-9ac6-46ec-8f48-71c7af9c9ca2" /></a>
 </p>
 

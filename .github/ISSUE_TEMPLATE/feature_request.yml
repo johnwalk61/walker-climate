@@ -2,7 +2,7 @@ name: Feature Request
 description: Suggest a new feature for the Essentials Android app
 title: "[Feature]: "
 labels: ["enhancement"]
-assignees: ["sameerasw"]
+assignees: ["johnwalk61"]
 body:
   - type: markdown
     attributes:

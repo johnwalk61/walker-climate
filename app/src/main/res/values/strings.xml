@@ -1,6 +1,6 @@
 <resources>
     <string name="condition_light_snow">Light snow</string>
-    <string name="app_name" translatable="false">Overcast</string>
+    <string name="app_name" translatable="false">Climate</string>
     <string name="action_refresh">Refresh</string>
     <string name="action_save">Save</string>
     <string name="action_search">Search</string>
@@ -123,8 +123,6 @@
     <string name="weather_search_city">Search for a city</string>
     <string name="weather_search_no_results">No cities found</string>
     <string name="weather_section_display">Display</string>
-    <string name="island_provider_label">Weather</string>
-    <string name="island_provider_description">Overcast wants to show live weather, alerts and forecasts on your island.</string>
     <string name="weather_section_screensaver">Screensaver</string>
     <string name="screensaver_description">Visualize current weather</string>
     <string name="island_show_icon">Show icon</string>
@@ -136,8 +134,8 @@
     <string name="weather_section_units">Units</string>
     <string name="weather_section_source">Source</string>
     <string name="weather_section_share">Send weather to</string>
-    <string name="permission_read_weather">read the weather from Overcast</string>
-    <string name="permission_read_weather_description">Allows the app to read the weather, forecast and warnings shown in Overcast, including the name of your place.</string>
+    <string name="permission_read_weather">read the weather from Climate</string>
+    <string name="permission_read_weather_description">Allows the app to read the weather, forecast and warnings shown in Climate, including the name of your place.</string>
     <string name="weather_sim_time_auto">Auto</string>
     <string name="weather_sim_time_dawn">Dawn</string>
     <string name="weather_sim_time_day">Day</string>
@@ -145,11 +143,11 @@
     <string name="weather_sim_time_night">Night</string>
     <string name="weather_icon_style_title">Icon style</string>
     <string name="icon_pack_import">Import icons</string>
-    <string name="icon_pack_notice">Imported icons aren\'t made, licensed or checked by Overcast or its developer. Only import icons that you made or have permission to use.</string>
+    <string name="icon_pack_notice">Imported icons aren\'t made, licensed or checked by Climate or its developer. Only import icons that you made or have permission to use.</string>
     <string name="icon_pack_guide">How to make a pack</string>
     <string name="icon_pack_choose_file">Choose file</string>
     <string name="icon_pack_delete">Delete icon pack</string>
-    <string name="icon_pack_delete_message">%1$s will be removed from Overcast. To use it again, import its zip file.</string>
+    <string name="icon_pack_delete_message">%1$s will be removed from Climate. To use it again, import its zip file.</string>
     <string name="icon_pack_delete_action">Delete</string>
     <string name="icon_pack_error">Couldn\'t import the icon pack</string>
     <string name="icon_pack_error_zip">That file isn\'t a valid zip</string>
@@ -168,16 +166,23 @@
     <string name="weather_icon_style_phosphor" translatable="false">Phosphor</string>
     <string name="weather_icon_style_tabler" translatable="false">Tabler</string>
     <string name="widget_weather_description">Temperature and conditions, with no background</string>
-    <string name="widget_weather_label" translatable="false">Overcast</string>
-    <string name="widget_hourly_label">Overcast hourly</string>
+    <string name="widget_weather_label" translatable="false">Climate</string>
+    <string name="widget_hourly_label">Climate hourly</string>
     <string name="widget_hourly_description">Hourly forecast that shows more hours as you widen it</string>
     <string name="widget_hourly_now">Now</string>
-    <string name="widget_daily_label">Overcast daily</string>
+    <string name="widget_daily_label">Climate daily</string>
     <string name="widget_daily_description">Daily forecast that shows more days as you widen it</string>
-    <string name="widget_card_label">Overcast card</string>
+    <string name="widget_card_label">Climate card</string>
     <string name="widget_card_description">Current weather with an hourly forecast</string>
-    <string name="widget_pill_label">Overcast pill</string>
+    <string name="widget_pill_label">Climate pill</string>
     <string name="widget_pill_description">Temperature and conditions in a compact shape</string>
+    <string name="widget_weather_label_legacy" translatable="false">Climate (existing)</string>
+    <string name="widget_hourly_label_legacy" translatable="false">Climate hourly (existing)</string>
+    <string name="widget_daily_label_legacy" translatable="false">Climate daily (existing)</string>
+    <string name="widget_card_label_legacy" translatable="false">Climate card (existing)</string>
+    <string name="widget_pill_label_legacy" translatable="false">Climate pill (existing)</string>
+    <string name="widget_nowcast_label_legacy" translatable="false">Climate rain (existing)</string>
+    <string name="widget_aqi_label_legacy" translatable="false">Climate air quality (existing)</string>
     <string name="widget_config_location">Location</string>
     <string name="widget_location_app">Same as app</string>
     <string name="widget_config_section_theme">Theme</string>
@@ -197,7 +202,7 @@
     <string name="widget_bg_ambient">Ambient</string>
     <string name="widget_bg_material">Material</string>
     <string name="widget_bg_blur">Blur</string>
-    <string name="widget_weather_empty">Open Overcast</string>
+    <string name="widget_weather_empty">Open Climate</string>
     <string name="compatibility_mode_title">Compatibility mode</string>
     <string name="compatibility_info">Disables animations and blurs. \nSuitable for low-end devices.</string>
     <string name="weather_units_system">System</string>
@@ -213,8 +218,8 @@
     <string name="settings_page_location">Location and sources</string>
     <string name="settings_page_display">Display and behavior</string>
     <string name="settings_page_notifications">Notifications and alerts</string>
-    <string name="settings_page_ai">Overcast AI</string>
-    <string name="app_developer_name" translatable="false">Sameera Wijerathna</string>
+    <string name="settings_page_ai">Climate AI</string>
+    <string name="app_developer_name" translatable="false">WalkerWare</string>
     <string name="developed_by_format">Developed by %1$s\nwith ❤\uFE0F from \uD83C\uDDF1\uD83C\uDDF0</string>
     <string name="action_website">Website</string>
     <string name="action_contact">Contact</string>
@@ -224,8 +229,8 @@
     <string name="app_zenzero" translatable="false">ZenZero</string>
     <string name="app_canvas" translatable="false">Canvas</string>
     <string name="app_tasks" translatable="false">Tasks</string>
-    <string name="app_github_username" translatable="false">sameerasw</string>
-    <string name="app_repo_name" translatable="false">/ Overcast</string>
+    <string name="app_github_username" translatable="false">johnwalk61</string>
+    <string name="app_repo_name" translatable="false">/ Climate</string>
     <string name="app_essentials" translatable="false">Essentials</string>
     <string name="action_licenses_and_credits">Licenses</string>
     <string name="send_email_chooser_title">Send email</string>
@@ -238,7 +243,7 @@
     <string name="action_source_code">Source Code</string>
     <string name="action_back">Back</string>
     <string name="app_description">Weather is also Essential</string>
-    <string name="licenses_credits_subtitle">Open source projects powering Overcast</string>
+    <string name="licenses_credits_subtitle">Open source projects powering Climate</string>
     <string name="developer_options_title">Developer Options</string>
     <string name="developer_options_enabled">Developer options enabled</string>
     <string name="developer_options_disabled">Developer options disabled</string>
@@ -300,7 +305,7 @@
     <string name="sky_first_snow">First snow of the season</string>
     <string name="sky_aurora">Aurora possible</string>
     <string name="share_save">Save</string>
-    <string name="share_saved">Saved to Pictures/Overcast</string>
+    <string name="share_saved">Saved to Pictures/Climate</string>
     <string name="share_save_failed">Couldn\'t save the image</string>
     <string name="share_time_now">Now</string>
     <string name="share_rain">Rain</string>
@@ -318,8 +323,6 @@
     <string name="scene_credit">By %1$s</string>
     <string name="location_has_scene">Has its own scene</string>
     <string name="scene_contribute">Contribute</string>
-    <string name="contribute_translate">Help translate Overcast</string>
-    <string name="contribute_translate_description">Bring the app to your language</string>
     <string name="contribute_scene">Add a scene for your place</string>
     <string name="contribute_scene_description">The graphics shown in the background</string>
     <string name="scene_contribute_message">This opens a public GitHub issue under your account, where you can add your photo. Only the place you picked is filled in.</string>
@@ -330,12 +333,10 @@
     <string name="precise_location_title">Improve location accuracy</string>
     <string name="precise_location_on">Precise</string>
     <string name="precise_location_off">Approximate</string>
-    <string name="precise_location_info">Overcast works with your approximate location. If you allow precise location, it\'s used only to pinpoint the weather, radar and wind for exactly where you are, for example when your city spans several forecast areas.\n\nYour location is checked only when the weather refreshes. It\'s sent as coordinates to the weather and radar providers you\'ve chosen, and to Open-Meteo once per place to pick the landscape behind the sky. Overcast never keeps it on a server of its own, shares it with anyone else, or uses it for ads.\n\nYou can switch back to approximate location at any time in the system app settings.</string>
-    <string name="support_banner_title">Overcast is now free on Google Play!</string>
-    <string name="support_banner_text">You can still support development with an in-app purchase, which unlocks custom app icons.</string>
+    <string name="precise_location_info">Climate works with your approximate location. If you allow precise location, it\'s used only to pinpoint the weather, radar and wind for exactly where you are, for example when your city spans several forecast areas.\n\nYour location is checked only when the weather refreshes. It\'s sent as coordinates to the weather and radar providers you\'ve chosen, and to Open-Meteo once per place to pick the landscape behind the sky. Climate never keeps it on a server of its own, shares it with anyone else, or uses it for ads.\n\nYou can switch back to approximate location at any time in the system app settings.</string>
     <string name="onboarding_thanks">Thank you for the support &lt;3</string>
-    <string name="welcome_title">Welcome to Overcast</string>
-    <string name="welcome_developer_attribution">Made by sameerasw</string>
+    <string name="welcome_title">Welcome to Climate</string>
+    <string name="welcome_developer_attribution">Made by WalkerWare</string>
     <string name="action_lets_begin">Let\'s begin</string>
     <string name="onboarding_location_title">Location Preferences</string>
     <string name="onboarding_location_subtitle">Allow location access, or search for a city instead. You can change this any time.</string>
@@ -390,7 +391,7 @@
     <string name="ai_error_download">Couldn\'t download the on-device model</string>
     <string name="ai_provider_on_device">On-device</string>
     <string name="ai_error_unavailable">The AI service is busy, try again later</string>
-    <string name="ask_title">Ask Overcast</string>
+    <string name="ask_title">Ask Climate</string>
     <string name="ask_placeholder">Ask about the forecast</string>
     <string name="ask_send">Send</string>
     <string name="ask_disclaimer">AI can be inaccurate</string>
@@ -540,9 +541,9 @@
     <string name="onboarding_perm_notifications_title">Notifications</string>
     <string name="onboarding_perm_notifications_usage">Optional. For a morning summary and a heads-up before rain.</string>
     <string name="nowcast_none">No rain expected in the next 2 hours</string>
-    <string name="widget_nowcast_label">Overcast rain</string>
+    <string name="widget_nowcast_label">Climate rain</string>
     <string name="widget_nowcast_description">Rain in the next 2 hours</string>
-    <string name="widget_aqi_label">Overcast air quality</string>
+    <string name="widget_aqi_label">Climate air quality</string>
     <string name="widget_aqi_description">Current air quality index</string>
     <string name="day_trend_title">History and upcoming</string>
     <string name="day_trend_upcoming">Upcoming</string>
@@ -562,7 +563,7 @@
     <string name="nowcast_now">Now</string>
     <string name="dev_send_notification">Send notification now</string>
     <string name="dev_notification_sent">Notification sent</string>
-    <string name="dev_notification_blocked">Notifications are blocked for Overcast</string>
+    <string name="dev_notification_blocked">Notifications are blocked for Climate</string>
     <string name="dev_notification_no_weather">No weather loaded yet</string>
     <!-- Localized display units, directions and sky-event names. -->
     <string name="weather_unit_kph">km/h</string>
@@ -611,7 +612,7 @@
     <string name="weather_model_auto">Auto (best match)</string>
     <string name="developer_avatar_description">Developer Avatar</string>
     <string name="app_version_unknown">Unknown</string>
-    <string name="contact_email_subject">Hello from Overcast</string>
+    <string name="contact_email_subject">Hello from Climate</string>
     <string name="license_open_source">Open Source</string>
     <string name="license_description_openmeteo">Free weather forecast API used as the default data source.</string>
     <string name="license_description_meteocons">Weather icon set by Bas Milius, available as an icon style.</string>
@@ -626,7 +627,7 @@
     <string name="simulation_weather_partly_cloudy">Partly cloudy</string>
     <string name="simulation_weather_partly_cloudy_night">Partly cloudy night</string>
     <string name="simulation_weather_cloudy">Cloudy</string>
-    <string name="simulation_weather_overcast">Overcast</string>
+    <string name="simulation_weather_overcast">Climate</string>
     <string name="simulation_weather_light_fog">Light fog</string>
     <string name="simulation_weather_fog">Dense fog</string>
     <string name="simulation_weather_drizzle">Drizzle</string>

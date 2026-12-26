@@ -35,6 +35,8 @@ Build/
 build/
 
 local.properties
+keystore.properties
+signing/
 .agents/
 *build.gradle.kts.bak
 

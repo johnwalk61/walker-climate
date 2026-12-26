@@ -1,4 +1,10 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
+
+val releaseSigning = Properties().apply {
+    val propertiesFile = rootProject.file("keystore.properties")
+    if (propertiesFile.exists()) propertiesFile.inputStream().use { load(it) }
+}
 
 plugins {
     alias(libs.plugins.android.application)
@@ -20,7 +26,7 @@ kotlin {
 }
 
 android {
-    namespace = "com.sameerasw.overcast"
+    namespace = "com.walkerware.climate"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
@@ -28,27 +34,23 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.sameerasw.overcast"
+        // Same applicationId + signing key as the legacy Climate app (v1.53,
+        // versionCode 55) so this Overcast-based rewrite installs over it.
+        applicationId = "com.walker.walkerclimate"
         minSdk = 26
         targetSdk = 37
-        versionCode = 14
-        versionName = "4.1"
+        versionCode = 56
+        versionName = "1.54"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    flavorDimensions += "distribution"
-    productFlavors {
-        // GitHub
-        create("github") {
-            dimension = "distribution"
-            buildConfigField("boolean", "PLAY_BUILD", "false")
-        }
-        // Play Store.
-        create("play") {
-            dimension = "distribution"
-            buildConfigField("boolean", "PLAY_BUILD", "true")
-            buildConfigField("String", "FREE_LAUNCH_DATE", "\"2026-12-25\"")
+    signingConfigs {
+        create("release") {
+            storeFile = releaseSigning.getProperty("storeFile")?.let { rootProject.file(it) }
+            storePassword = releaseSigning.getProperty("storePassword")
+            keyAlias = releaseSigning.getProperty("keyAlias")
+            keyPassword = releaseSigning.getProperty("keyPassword")
         }
     }
 
@@ -66,6 +68,7 @@ android {
 //        end
 
         release {
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -77,9 +80,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
-    }
-    androidResources {
-        generateLocaleConfig = true
     }
     buildFeatures {
         compose = true
@@ -117,10 +117,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.reorderable)
     implementation(libs.play.services.location)
-    "playImplementation"(libs.play.billing.ktx)
     implementation(libs.gson)
     implementation(libs.mlkit.genai.prompt)
-    implementation(project(":island-sdk-compose"))
     implementation(libs.coil.compose)
     implementation(libs.androidsvg)
     implementation(libs.androidx.camera.camera2)

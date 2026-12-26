@@ -2,7 +2,7 @@ name: Scene Contribution
 description: Suggest a place for Overcast's location scenes
 title: "[Scene]: "
 labels: ["scene"]
-assignees: ["sameerasw"]
+assignees: ["johnwalk61"]
 body:
   - type: markdown
     attributes:

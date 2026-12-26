@@ -21,10 +21,10 @@ The second command checks every folder, writes `app/src/main/assets/scenes.json`
 
 ## Publishing
 
-Push to `develop`. The website copies the catalogue from there once a day and serves it at `https://sameerasw.com/overcast/scenes.json`, where both globes and installed apps pick it up. To publish straight away:
+Push to `develop`. The website copies the catalogue from there once a day and serves it at `https://raw.githubusercontent.com/johnwalk61/Overcast/main/app/src/main/assets/scenes.json`, where both globes and installed apps pick it up. To publish straight away:
 
 ```bash
-gh workflow run overcast-scenes.yml -R sameerasw/sameerasw.com
+gh workflow run overcast-scenes.yml -R johnwalk61/Overcast
 ```
 
 Once a scene with an `issue` number is live, the Scene Contributions workflow thanks the contributor and closes that issue.
