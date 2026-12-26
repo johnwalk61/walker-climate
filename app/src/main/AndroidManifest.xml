@@ -93,6 +93,30 @@
         </receiver>
 
         <receiver
+            android:name=".weather.widget.WeatherTimeWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_time_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/weather_time_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".weather.widget.WeatherTimeDailyWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_time_daily_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/weather_time_daily_widget_info" />
+        </receiver>
+
+        <receiver
             android:name=".weather.widget.HourlyWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_hourly_label">
@@ -276,6 +300,16 @@
         <receiver
             android:name=".weather.widget.WidgetRedrawReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name=".weather.widget.WeatherTimeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.walkerware.climate.WIDGET_TIME_TICK" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <receiver
             android:name=".weather.notify.SummaryReceiver"

@@ -167,6 +167,10 @@
     <string name="weather_icon_style_tabler" translatable="false">Tabler</string>
     <string name="widget_weather_description">Temperature and conditions, with no background</string>
     <string name="widget_weather_label" translatable="false">Climate</string>
+    <string name="widget_time_label" translatable="false">Climate + time</string>
+    <string name="widget_time_description">Clock and date with temperature and forecast</string>
+    <string name="widget_time_daily_label" translatable="false">Climate + time daily</string>
+    <string name="widget_time_daily_description">Clock and date with temperature and daily forecast</string>
     <string name="widget_hourly_label">Climate hourly</string>
     <string name="widget_hourly_description">Hourly forecast that shows more hours as you widen it</string>
     <string name="widget_hourly_now">Now</string>
