@@ -33,7 +33,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -190,7 +189,7 @@ fun AboutSection(
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.avatar),
+                    painter = painterResource(id = R.drawable.about_walker),
                     contentDescription = stringResource(R.string.developer_avatar_description),
                     contentScale = ContentScale.Crop,
                     modifier =
@@ -199,18 +198,6 @@ fun AboutSection(
                             .graphicsLayer { rotationZ = -rotationDegrees },
                 )
             }
-
-            Image(
-                painter = painterResource(id = R.drawable.about_walker),
-                contentDescription = stringResource(R.string.developer_avatar_description),
-                contentScale = ContentScale.Crop,
-                modifier =
-                    Modifier
-                        .padding(horizontal = 16.dp)
-                        .fillMaxWidth()
-                        .aspectRatio(1f)
-                        .clip(RoundedCornerShape(20.dp)),
-            )
 
             Text(
                 text = stringResource(R.string.developed_by_format, developerName),
