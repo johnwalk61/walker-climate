@@ -20,7 +20,6 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import com.walkerware.climate.data.repository.SettingsRepository
-import com.walkerware.climate.ui.features.globe.SceneGlobeScreen
 import com.walkerware.climate.ui.features.onboarding.OnboardingScreen
 import com.walkerware.climate.ui.features.weather.SettingsPageScreen
 import com.walkerware.climate.ui.features.weather.WeatherScreen
@@ -151,7 +150,6 @@ class MainActivity : ComponentActivity() {
                                 SettingsScreen(
                                     onBack = { navViewModel.pop() },
                                     onOpenPage = { navViewModel.push(OvercastRoute.SettingsDetail(it)) },
-                                    onOpenSceneGlobe = { navViewModel.push(OvercastRoute.SceneGlobe) },
                                 )
                             }
                         }
@@ -165,15 +163,6 @@ class MainActivity : ComponentActivity() {
                                     page = route.page,
                                     onBack = { navViewModel.pop() },
                                 )
-                            }
-                        }
-                        entry<OvercastRoute.SceneGlobe>(metadata = mapOf(ROUTE_METADATA_KEY to OvercastRoute.SceneGlobe)) {
-                            UnderlayBlur(
-                                route = OvercastRoute.SceneGlobe,
-                                backStack = backStack,
-                                lastNavWasPop = navViewModel.lastNavWasPop,
-                            ) {
-                                SceneGlobeScreen(onBack = { navViewModel.pop() })
                             }
                         }
                     },

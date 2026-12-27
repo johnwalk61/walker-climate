@@ -16,8 +16,8 @@
 }
 
 # Weather Data models for Gson
--keep class com.walker.walkerclimate.weather.model.** { *; }
--keepclassmembers class com.walker.walkerclimate.weather.model.** { *; }
+-keep class com.walkerware.climate.weather.model.** { *; }
+-keepclassmembers class com.walkerware.climate.weather.model.** { *; }
 
 # Keep ViewModel constructors for reflection-based instantiation
 -keepclassmembers class * extends androidx.lifecycle.ViewModel {
@@ -29,4 +29,3 @@
     protected <init>(...);
 }
 
--keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }

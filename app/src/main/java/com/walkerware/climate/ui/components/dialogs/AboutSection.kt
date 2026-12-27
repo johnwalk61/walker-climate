@@ -277,9 +277,7 @@ fun AboutSection(
                         .progressiveBlurDownTo(COLLAPSED_PEEK, COLLAPSED_BLUR * fade)
                         .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 ) {
-                    RepoDetailsRow()
-                    ContributorsCarousel(modifier = Modifier.padding(top = 12.dp))
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(2.dp),

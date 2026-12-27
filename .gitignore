@@ -41,8 +41,6 @@ signing/
 *build.gradle.kts.bak
 
 /docs/working/
-# Sentry auth token for mapping uploads
-sentry.properties
 
 
 

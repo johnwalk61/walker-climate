@@ -12,7 +12,6 @@ sealed interface OvercastRoute {
     data object Weather : OvercastRoute
     data object Settings : OvercastRoute
     data class SettingsDetail(val page: SettingsPage) : OvercastRoute
-    data object SceneGlobe : OvercastRoute
 }
 
 class OvercastNavigationViewModel : ViewModel() {
