@@ -168,7 +168,8 @@ internal fun aiErrorText(error: AiException): String {
             AiException.Reason.RATE_LIMITED -> R.string.ai_error_rate_limited
             AiException.Reason.UNAVAILABLE -> R.string.ai_error_unavailable
             AiException.Reason.NETWORK -> R.string.ai_error_network
-            AiException.Reason.NOT_CONFIGURED, AiException.Reason.BAD_RESPONSE -> R.string.ai_error_unknown
+            AiException.Reason.NOT_CONFIGURED -> R.string.ai_error_not_configured
+            AiException.Reason.BAD_RESPONSE -> R.string.ai_error_unknown
         },
     )
     val detail = error.message?.takeIf { it.isNotBlank() }

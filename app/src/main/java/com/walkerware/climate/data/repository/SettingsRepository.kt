@@ -361,7 +361,10 @@ class SettingsRepository(
 
     fun aiApiKeyName(providerId: String) = "${KEY_AI_API_KEY}_$providerId"
 
-    fun getAiProvider(): String = getString(KEY_AI_PROVIDER, AiProviders.OFF_ID) ?: AiProviders.OFF_ID
+    // Built-in by default (like legacy Climate): unset means on-device
+    // Gemini Nano, no API key needed. An explicit user choice (including
+    // "off") is stored and respected.
+    fun getAiProvider(): String = getString(KEY_AI_PROVIDER, null) ?: AiProviders.ON_DEVICE_ID
     fun setAiProvider(id: String) = putString(KEY_AI_PROVIDER, id)
 
 

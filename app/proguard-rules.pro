@@ -15,6 +15,16 @@
     @androidx.annotation.Keep *;
 }
 
+# ML Kit GenAI (Gemini Nano): AICore client construction breaks under
+# full-mode stripping without these (NPE in internal client init).
+# The ComponentRegistrar keep is ML Kit's DI runtime (Firebase Components
+# is how ML Kit constructs clients) — not analytics.
+-keep class com.google.mlkit.genai.** { *; }
+-keep class com.google.android.gms.internal.mlkit_genai_prompt.** { *; }
+-keep class com.google.mlkit.common.internal.** { *; }
+-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
+-dontwarn com.google.mlkit.genai.**
+
 # Weather Data models for Gson
 -keep class com.walkerware.climate.weather.model.** { *; }
 -keepclassmembers class com.walkerware.climate.weather.model.** { *; }

@@ -390,6 +390,7 @@
     <string name="ai_error_rate_limited">AI limit reached, try again later</string>
     <string name="ai_error_network">Couldn\'t reach the AI service</string>
     <string name="ai_error_unknown">Couldn\'t get advice</string>
+    <string name="ai_error_not_configured">No AI provider configured. Choose one in Settings → Weather advice.</string>
     <string name="ai_error_model">Model not found</string>
     <string name="ai_error_unsupported">On-device AI isn\'t available on this device</string>
     <string name="ai_error_download">Couldn\'t download the on-device model</string>
