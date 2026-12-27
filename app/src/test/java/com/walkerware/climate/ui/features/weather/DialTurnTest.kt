@@ -20,4 +20,12 @@ class DialTurnTest {
     @Test fun theLastStepStopsBeforeWrappingToNow() {
         assertEquals(1439, minutesAhead(turnFor(1440, 0f)))
     }
+
+    @Test fun turnMinutesFollowsBackwardsDrag() {
+        assertEquals(-360, turnMinutes(-90f, 180f))
+    }
+
+    @Test fun turnMinutesFollowsForwardsDrag() {
+        assertEquals(360, turnMinutes(90f, 0f))
+    }
 }
