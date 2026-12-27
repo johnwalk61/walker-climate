@@ -4,6 +4,9 @@ import com.walkerware.climate.weather.notify.QuietTime
 import com.walkerware.climate.weather.notify.WeatherNotifications
 import android.app.Application
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import com.walkerware.climate.data.repository.SettingsRepository
 import com.walkerware.climate.supporter.Supporter
 import com.walkerware.climate.ui.theme.SystemFontState
@@ -11,6 +14,7 @@ import com.walkerware.climate.utils.CompatibilityMode
 import com.walkerware.climate.utils.HapticUtil
 import com.walkerware.climate.weather.WeatherRepository
 import com.walkerware.climate.weather.share.WeatherSharing
+import com.walkerware.climate.weather.widget.WeatherTimeTickReceiver
 import com.walkerware.climate.weather.widget.WeatherWidgetUpdater
 import com.walkerware.climate.weather.widget.WidgetRedraw
 import com.walkerware.climate.weather.work.WeatherScheduler
@@ -33,6 +37,16 @@ class ClimateApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Minute-accurate clock-widget updates while the process lives
+        // (system TIME_TICK); the alarm chain covers process death.
+        runCatching {
+            ContextCompat.registerReceiver(
+                this,
+                WeatherTimeTickReceiver(),
+                IntentFilter(Intent.ACTION_TIME_TICK),
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+        }
         SettingsRepository.keepOldDefaults(this)
         SettingsRepository.moveApiKeys(this)
         HapticUtil.initialize(this)

@@ -280,8 +280,11 @@ class WeatherTimeDailyWidgetReceiver : WeatherWidgetProvider() {
 /**
  * Keeps the clock current: Glance widgets only repaint when told to, so a
  * per-minute alarm chain (re-anchored to each minute boundary) updates just
- * these widgets. Inexact on purpose (no exact-alarm permission); in deep
- * Doze the system may defer a tick or two.
+ * these widgets. Exact alarms are preferred (inexact ones can batch minutes
+ * late); without the exact-alarm grant we fall back to inexact. A runtime
+ * ACTION_TIME_TICK receiver (see WeatherTimeTickReceiver) keeps the clock
+ * minute-accurate whenever the app process is alive. In deep Doze the
+ * system may still defer ticks — that one is out of our hands.
  */
 object WeatherTimeScheduler {
     const val ACTION_TICK = "com.walkerware.climate.WIDGET_TIME_TICK"
@@ -323,7 +326,29 @@ object WeatherTimeScheduler {
         val am = appContext.getSystemService(AlarmManager::class.java) ?: return
         val now = System.currentTimeMillis()
         val trigger = now - (now % 60_000L) + 60_000L + 250L
-        am.set(AlarmManager.RTC_WAKEUP, trigger, pendingIntent(appContext))
+        val pi = pendingIntent(appContext)
+        try {
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pi)
+        } catch (e: SecurityException) {
+            try {
+                am.setExact(AlarmManager.RTC_WAKEUP, trigger, pi)
+            } catch (e2: SecurityException) {
+                am.set(AlarmManager.RTC_WAKEUP, trigger, pi)
+            }
+        }
+    }
+
+    /** Repaints every placed time widget with its own variant's defaults. */
+    suspend fun updateAllPlaced(context: Context) {
+        val appContext = context.applicationContext
+        val awm = AppWidgetManager.getInstance(appContext)
+        val manager = GlanceAppWidgetManager(appContext)
+        receiverClasses.forEach { receiver ->
+            val widget = widgetFor(receiver)
+            awm.getAppWidgetIds(ComponentName(appContext, receiver)).forEach { widgetId ->
+                runCatching { widget.update(appContext, manager.getGlanceIdBy(widgetId)) }
+            }
+        }
     }
 
     fun cancel(context: Context) {
@@ -341,6 +366,24 @@ object WeatherTimeScheduler {
     val receivers: List<Class<*>> get() = receiverClasses
 }
 
+/** Runtime-registered ACTION_TIME_TICK receiver: the system fires this
+ *  every minute while the app process is alive, which is far more punctual
+ *  than inexact alarms. The manifest alarm chain covers process death. */
+class WeatherTimeTickReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_TIME_TICK) return
+        android.util.Log.d("WeatherTimeWidget", "TIME_TICK received")
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.Default).launch {
+            try {
+                WeatherTimeScheduler.updateAllPlaced(context.applicationContext)
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+}
+
 class WeatherTimeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val appContext = context.applicationContext
@@ -348,24 +391,14 @@ class WeatherTimeReceiver : BroadcastReceiver() {
             WeatherTimeScheduler.schedule(appContext)
             return
         }
-        val awm = AppWidgetManager.getInstance(appContext)
-        val placed = WeatherTimeScheduler.receivers.associateWith { receiver ->
-            awm.getAppWidgetIds(ComponentName(appContext, receiver))
-        }
-        if (placed.values.all { it.isEmpty() }) {
+        if (!WeatherTimeScheduler.hasPlaced(appContext)) {
             WeatherTimeScheduler.cancel(appContext)
             return
         }
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                val manager = GlanceAppWidgetManager(appContext)
-                placed.forEach { (receiver, ids) ->
-                    val widget = WeatherTimeScheduler.widgetFor(receiver)
-                    ids.forEach { widgetId ->
-                        runCatching { widget.update(appContext, manager.getGlanceIdBy(widgetId)) }
-                    }
-                }
+                WeatherTimeScheduler.updateAllPlaced(appContext)
             } finally {
                 WeatherTimeScheduler.schedule(appContext)
                 pending.finish()
