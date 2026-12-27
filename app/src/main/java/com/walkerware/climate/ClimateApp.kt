@@ -47,6 +47,10 @@ class ClimateApp : Application() {
                 ContextCompat.RECEIVER_NOT_EXPORTED,
             )
         }
+        // Self-heal the alarm chain on every process start: if it ever broke
+        // (process killed mid-tick, alarm dropped), the next launch/widget
+        // update re-anchors it instead of staying dead until reboot/replace.
+        runCatching { com.walkerware.climate.weather.widget.WeatherTimeScheduler.schedule(this) }
         SettingsRepository.keepOldDefaults(this)
         SettingsRepository.moveApiKeys(this)
         HapticUtil.initialize(this)

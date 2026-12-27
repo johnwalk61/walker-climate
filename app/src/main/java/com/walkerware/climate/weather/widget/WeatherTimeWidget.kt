@@ -327,14 +327,17 @@ object WeatherTimeScheduler {
         val now = System.currentTimeMillis()
         val trigger = now - (now % 60_000L) + 60_000L + 250L
         val pi = pendingIntent(appContext)
-        try {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pi)
-        } catch (e: SecurityException) {
+        // USE_EXACT_ALARM is auto-granted on API 33+; SCHEDULE_EXACT_ALARM needs
+        // a manual user grant on Android 14+. canScheduleExactAlarms() covers both.
+        val canExact = android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
+        if (canExact) {
             try {
-                am.setExact(AlarmManager.RTC_WAKEUP, trigger, pi)
-            } catch (e2: SecurityException) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pi)
+            } catch (e: SecurityException) {
                 am.set(AlarmManager.RTC_WAKEUP, trigger, pi)
             }
+        } else {
+            am.set(AlarmManager.RTC_WAKEUP, trigger, pi)
         }
     }
 
