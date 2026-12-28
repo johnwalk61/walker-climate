@@ -18,6 +18,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
+import rikka.shizuku.ShizukuProvider
 import java.util.concurrent.CompletableFuture
 
 /**
@@ -36,6 +37,8 @@ object ShizukuGrants {
 
     @Volatile private var listenerRegistered = false
 
+    @Volatile private var appContextRef: Context? = null
+
 
     /** Runs on the main thread after a permission-request-triggered auto setup completes. */
     @Volatile var onAutoSetupDone: (() -> Unit)? = null
@@ -52,7 +55,14 @@ object ShizukuGrants {
     fun isInstalled(context: Context): Boolean =
         runCatching { context.packageManager.getPackageInfo(SHIZUKU_PACKAGE, 0) }.isSuccess
 
-    fun isRunning(): Boolean = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
+    fun isRunning(): Boolean {
+        if (runCatching { Shizuku.pingBinder() }.getOrDefault(false)) return true
+        // The UI runs in a non-provider process that never receives the binder
+        // push; fetch it from the provider process (no-op in the provider process).
+        val ctx = appContextRef ?: return false
+        runCatching { ShizukuProvider.requestBinderForNonProviderProcess(ctx) }
+        return runCatching { Shizuku.pingBinder() }.getOrDefault(false)
+    }
 
     /**
      * Recovers a stale binder after the Shizuku server restarted while this
@@ -92,6 +102,7 @@ object ShizukuGrants {
             listenerRegistered = true
         }
         val app = context.applicationContext
+        appContextRef = app
         runCatching {
             Shizuku.addRequestPermissionResultListener { _, grantResult ->
                 if (grantResult == PackageManager.PERMISSION_GRANTED) {
