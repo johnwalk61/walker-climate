@@ -22,7 +22,8 @@ object DeviceUtils {
         return info.totalMem in 1 until LOW_RAM_BYTES
     }
 
-    // One UI 7 is the first whose launcher blurs behind third party widgets.
+    // Offered everywhere: launchers with backdrop blur render it frosted,
+    // others fall back to the translucent plate drawable.
     val supportsWidgetBlur: Boolean
-        get() = Build.MANUFACTURER.equals("samsung", ignoreCase = true) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
+        get() = true
 }
