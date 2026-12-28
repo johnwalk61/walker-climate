@@ -1902,7 +1902,7 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
                         label = "headerCondition",
                     ) { (condition, isDay, text) ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            WeatherIcon(condition, isDay, palette.accent, Modifier.size(if (combined) 24.dp else 32.dp))
+                            WeatherIcon(condition, isDay, palette.accent, Modifier.size(if (combined) 32.dp else 48.dp))
                             Text(localizedConditionText(LocalContext.current, condition, text, snapshot.conditionTextLanguage ?: "und"), color = palette.onBase, style = if (combined) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
