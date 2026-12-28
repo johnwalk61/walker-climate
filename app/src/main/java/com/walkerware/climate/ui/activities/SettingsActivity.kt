@@ -33,6 +33,7 @@ import com.walkerware.climate.ui.features.weather.BackupSettingsItems
 import com.walkerware.climate.ui.features.weather.SettingsPage
 import com.walkerware.climate.ui.features.weather.SettingsPageList
 import com.walkerware.climate.ui.features.weather.SettingsSearchField
+import com.walkerware.climate.ui.features.weather.ShizukuGrantCard
 import com.walkerware.climate.ui.features.weather.SettingsPageScreen
 
 class SettingsActivity : ComponentActivity() {
@@ -81,6 +82,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPage: (SettingsPage) -> Unit) {
 
     SettingsScaffold(title = R.string.settings_activity_label, onBack = onBack, scrollState = scrollState) {
         val itemModifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)
+        ShizukuGrantCard(itemModifier)
         SupporterSection(itemModifier)
         UpdateCard(itemModifier)
         RoundedCardContainer(modifier = itemModifier) {

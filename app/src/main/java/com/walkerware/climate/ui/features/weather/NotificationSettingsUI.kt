@@ -18,9 +18,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.walkerware.climate.R
@@ -69,68 +73,11 @@ internal fun NotificationSettingsUI() {
     val view = LocalView.current
     val settings = remember { SettingsRepository(context) }
     var refreshTick by remember { mutableIntStateOf(0) }
-    var shizukuInstalled by remember { mutableStateOf(ShizukuGrants.isInstalled(context)) }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                shizukuInstalled = ShizukuGrants.isInstalled(context)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        if (shizukuInstalled) {
-            var shizukuBusy by remember { mutableStateOf(false) }
-            val shizukuScope = rememberCoroutineScope()
-            fun toast(res: Int) {
-                Toast.makeText(context, res, Toast.LENGTH_SHORT).show()
-            }
-            fun shizukuReady(): Boolean = when {
-                !ShizukuGrants.isInstalled(context) -> { toast(R.string.shizuku_not_installed); false }
-                !ShizukuGrants.isRunning() -> { toast(R.string.shizuku_not_running); false }
-                !ShizukuGrants.hasPermission() -> {
-                    ShizukuGrants.onAutoSetupDone = {
-                        refreshTick++
-                        WeatherNotifications.scheduleSummaries(context)
-                        toast(R.string.shizuku_setup_done)
-                    }
-                    ShizukuGrants.requestPermission(context)
-                    false
-                }
-                else -> true
-            }
-            RoundedCardContainer {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.shizuku_setup_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                    Text(
-                        stringResource(R.string.shizuku_setup_body),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Button(
-                        onClick = {
-                            HapticUtil.performUIHaptic(view)
-                            if (shizukuReady()) {
-                                shizukuScope.launch {
-                                    shizukuBusy = true
-                                    val result = ShizukuGrants.autoGrantSetup(context)
-                                    shizukuBusy = false
-                                    toast(if (result.isSuccess) R.string.shizuku_setup_done else R.string.shizuku_setup_failed)
-                                    if (result.isSuccess) {
-                                        refreshTick++
-                                        WeatherNotifications.scheduleSummaries(context)
-                                    }
-                                }
-                            }
-                        },
-                        enabled = !shizukuBusy,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text(stringResource(R.string.shizuku_grant_all)) }
-                }
-            }
+        ShizukuGrantCard {
+            refreshTick++
+            WeatherNotifications.scheduleSummaries(context)
         }
         key(refreshTick) {
     RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
@@ -335,4 +282,66 @@ private fun hourLabel(context: Context, hour: Int): String {
         set(Calendar.MINUTE, 0)
     }
     return DateFormat.getTimeFormat(context).format(time.time)
+}
+
+@Composable
+internal fun ShizukuGrantCard(modifier: Modifier = Modifier, onDone: () -> Unit = {}) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    if (!ShizukuGrants.isInstalled(context)) return
+    var shizukuBusy by remember { mutableStateOf(false) }
+    var doneTick by remember { mutableIntStateOf(0) }
+    val allGranted = remember(doneTick) { ShizukuGrants.allGranted(context) }
+    val scope = rememberCoroutineScope()
+    fun toast(res: Int) {
+        Toast.makeText(context, res, Toast.LENGTH_SHORT).show()
+    }
+    fun ready(): Boolean = when {
+        !ShizukuGrants.isRunning() -> { toast(R.string.shizuku_not_running); false }
+        !ShizukuGrants.hasPermission() -> {
+            ShizukuGrants.onAutoSetupDone = {
+                doneTick++
+                onDone()
+                toast(R.string.shizuku_setup_done)
+            }
+            ShizukuGrants.requestPermission(context)
+            false
+        }
+        else -> true
+    }
+    RoundedCardContainer(modifier = modifier) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.shizuku_setup_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                stringResource(R.string.shizuku_setup_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(
+                onClick = {
+                    HapticUtil.performUIHaptic(view)
+                    if (ready()) {
+                        scope.launch {
+                            shizukuBusy = true
+                            val result = ShizukuGrants.autoGrantSetup(context)
+                            shizukuBusy = false
+                            toast(if (result.isSuccess) R.string.shizuku_setup_done else R.string.shizuku_setup_failed)
+                            if (result.isSuccess) {
+                                doneTick++
+                                onDone()
+                            }
+                        }
+                    }
+                },
+                enabled = !shizukuBusy,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                if (allGranted) {
+                    Icon(painterResource(R.drawable.rounded_check_24), contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(stringResource(R.string.shizuku_grant_all))
+            }
+        }
+    }
 }

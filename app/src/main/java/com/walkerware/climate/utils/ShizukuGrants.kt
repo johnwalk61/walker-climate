@@ -1,7 +1,12 @@
 package com.walkerware.climate.utils
 
 import android.content.Context
+import android.Manifest
+import android.app.AlarmManager
 import android.content.pm.PackageManager
+import android.os.Build
+import android.os.PowerManager
+import androidx.core.content.ContextCompat
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -92,6 +97,22 @@ object ShizukuGrants {
             if (exit != 0) throw RuntimeException("shell exit $exit: $err $out".trim())
             out
         }
+    }
+
+    /** True when every permission/appop the one-tap setup grants is currently granted. */
+    fun allGranted(context: Context): Boolean {
+        val pkg = context.packageName
+        fun granted(perm: String) = ContextCompat.checkSelfPermission(context, perm) == PackageManager.PERMISSION_GRANTED
+        if (!granted(Manifest.permission.POST_NOTIFICATIONS)) return false
+        if (!granted(Manifest.permission.ACCESS_COARSE_LOCATION)) return false
+        if (!granted(Manifest.permission.ACCESS_FINE_LOCATION)) return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION)) return false
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && alarms?.canScheduleExactAlarms() == false) return false
+        if (!context.packageManager.canRequestPackageInstalls()) return false
+        val power = context.getSystemService(PowerManager::class.java)
+        if (power != null && !power.isIgnoringBatteryOptimizations(pkg)) return false
+        return true
     }
 
     /** The one-tap setup: runtime grants, exact-alarm/install appops, standby + battery whitelist. */
