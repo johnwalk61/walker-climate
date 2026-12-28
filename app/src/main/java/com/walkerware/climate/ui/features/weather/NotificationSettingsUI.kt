@@ -297,7 +297,10 @@ internal fun ShizukuGrantCard(modifier: Modifier = Modifier, onDone: () -> Unit 
         Toast.makeText(context, res, Toast.LENGTH_SHORT).show()
     }
     fun ready(): Boolean = when {
-        !ShizukuGrants.isRunning() -> { toast(R.string.shizuku_not_running); false }
+        !ShizukuGrants.isRunning() -> {
+            if (ShizukuGrants.recoverBinderByRestart(context)) toast(R.string.shizuku_restarting) else toast(R.string.shizuku_not_running)
+            false
+        }
         !ShizukuGrants.hasPermission() -> {
             ShizukuGrants.onAutoSetupDone = {
                 doneTick++
