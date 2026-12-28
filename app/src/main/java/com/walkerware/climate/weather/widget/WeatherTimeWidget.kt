@@ -123,12 +123,12 @@ private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast) {
         nowInstant.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()))
     }
 
-    val tempMaxW = (size.width.value * 0.45f * density).toInt().coerceAtLeast(1)
+    val tempMaxW = (size.width.value * 0.43f * density).toInt().coerceAtLeast(1)
     val tempMaxH = (imageHeight.value * density).toInt().coerceAtLeast(1)
     val tempBitmap = remember(data.temperature, tempMaxW, tempMaxH, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.render(context, data.temperature, tempMaxW, tempMaxH, WIDGET_TEXT_ARGB, shadow = shadow)
     }
-    val timeMaxW = (size.width.value * 0.42f * density).toInt().coerceAtLeast(1)
+    val timeMaxW = (size.width.value * 0.40f * density).toInt().coerceAtLeast(1)
     val timeBitmap = remember(timeLabel, timeMaxW, tempMaxH, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.render(context, timeLabel, timeMaxW, tempMaxH, WIDGET_TEXT_ARGB, shadow = shadow)
     }
@@ -143,7 +143,7 @@ private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast) {
         ) {
             if (wide) {
                 Row(
-                    modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
+                    modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(horizontalAlignment = Alignment.Start) {
@@ -191,7 +191,7 @@ private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast) {
                 }
             } else {
                 Row(
-                    modifier = GlanceModifier.fillMaxWidth(),
+                    modifier = GlanceModifier.fillMaxWidth().padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -206,7 +206,7 @@ private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast) {
                 }
                 Spacer(GlanceModifier.height(4.dp))
                 Row(
-                    modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
+                    modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Image(
