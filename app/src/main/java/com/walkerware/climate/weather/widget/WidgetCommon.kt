@@ -9,6 +9,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -110,8 +111,14 @@ internal fun WidgetSurface(
     val context = LocalContext.current
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
+    val glanceId = LocalGlanceId.current
+    val appWidgetId = remember(glanceId) {
+        runCatching { GlanceAppWidgetManager(context).getAppWidgetId(glanceId) }.getOrDefault(-1)
+    }
+    val translucent = mode == WidgetBackground.TRANSLUCENT_AMBIENT || WidgetConfigStore(context).translucentEnabled(appWidgetId)
+    val fadeAlpha = if (translucent) WidgetConfigStore(context).translucentAlpha(appWidgetId) else 1f
     val ambient = if (mode == WidgetBackground.AMBIENT || mode == WidgetBackground.TRANSLUCENT_AMBIENT) {
-        remember(weather?.snapshot, weather?.now, weather?.timeOverride, weather?.effectSpec, size, mode) {
+        remember(weather?.snapshot, weather?.now, weather?.timeOverride, weather?.effectSpec, size, mode, appWidgetId, fadeAlpha) {
             WidgetAmbientRenderer.render(
                 weather?.snapshot,
                 weather?.now ?: System.currentTimeMillis(),
@@ -121,21 +128,34 @@ internal fun WidgetSurface(
                 (size.height.value * density).toInt(),
                 WIDGET_CORNER.value * density,
                 density,
-            ).let { if (mode == WidgetBackground.TRANSLUCENT_AMBIENT) it.faded(AMBIENT_TRANSLUCENT_ALPHA) else it }
+            ).let { it.faded(fadeAlpha) }
         }
     } else {
         null
     }
     val plate = when (mode) {
-        WidgetBackground.MATERIAL -> GlanceModifier.background(GlanceTheme.colors.widgetBackground).cornerRadius(WIDGET_CORNER)
+        WidgetBackground.MATERIAL -> GlanceModifier.background(
+            if (translucent) {
+                val argb = androidx.core.graphics.ColorUtils.setAlphaComponent(
+                    androidx.glance.color.DynamicThemeColorProviders.widgetBackground.getColor(context).toArgb(),
+                    (fadeAlpha * 255).toInt(),
+                )
+                ColorProvider(Color(argb))
+            } else {
+                GlanceTheme.colors.widgetBackground
+            },
+        ).cornerRadius(WIDGET_CORNER)
         else -> GlanceModifier
     }
     Box(modifier = plate.fillMaxSize().clickable(actionStartActivity(openAppIntent(context, weather?.location)))) {
         if (mode == WidgetBackground.BLUR) {
             // One UI Home reads the drawable tint on android.R.id.background.
             // Keep it separate from the clickable content and remove it with the blur style.
+            val blurViews = RemoteViews(context.packageName, R.layout.widget_blur_surface).apply {
+                if (translucent) setFloat(android.R.id.background, "setAlpha", fadeAlpha)
+            }
             AndroidRemoteViews(
-                remoteViews = RemoteViews(context.packageName, R.layout.widget_blur_surface),
+                remoteViews = blurViews,
                 modifier = GlanceModifier.fillMaxSize(),
             )
         }

@@ -147,8 +147,13 @@ object AnimatedWeatherWidget {
         val height = (size.height.value * density).roundToInt().coerceAtLeast(1)
         val rain = weather.effectSpec.layers.filterIsInstance<WeatherEffectLayer.Rain>().firstOrNull().takeIf { scene.effects }
         val dropColor = if (mode.plated) DynamicThemeColorProviders.onSurface.getColor(context).toArgb() else WIDGET_TEXT_ARGB
+        val fadeAlpha = if (mode == WidgetBackground.TRANSLUCENT_AMBIENT || WidgetConfigStore(context).translucentEnabled(appWidgetId)) {
+            WidgetConfigStore(context).translucentAlpha(appWidgetId)
+        } else {
+            1f
+        }
         val scenery = if (mode == WidgetBackground.AMBIENT || mode == WidgetBackground.TRANSLUCENT_AMBIENT) {
-            scenery(context, weather, width, height, if (mode == WidgetBackground.TRANSLUCENT_AMBIENT) AMBIENT_TRANSLUCENT_ALPHA else 1f)
+            scenery(context, weather, width, height, fadeAlpha)
         } else {
             null
         }
@@ -158,7 +163,14 @@ object AnimatedWeatherWidget {
             writer.startCanvas(RecordingModifier().fillMaxSize().onClick(HostAction(CLICK_ID)))
             if (mode == WidgetBackground.MATERIAL) {
                 val corner = WIDGET_CORNER.value * density
-                writer.rcPaint.setColor(DynamicThemeColorProviders.widgetBackground.getColor(context).toArgb()).commit()
+                val plateColor = DynamicThemeColorProviders.widgetBackground.getColor(context).toArgb()
+                writer.rcPaint.setColor(
+                    if (fadeAlpha < 1f) {
+                        android.graphics.Color.argb((fadeAlpha * 255).roundToInt(), android.graphics.Color.red(plateColor), android.graphics.Color.green(plateColor), android.graphics.Color.blue(plateColor))
+                    } else {
+                        plateColor
+                    },
+                ).commit()
                 writer.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), corner, corner)
             }
             writer.rcPaint.setColor(android.graphics.Color.WHITE).commit()

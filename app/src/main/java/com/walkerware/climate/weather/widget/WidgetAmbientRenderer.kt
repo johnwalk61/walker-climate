@@ -135,7 +135,7 @@ object WidgetAmbientRenderer {
 
 // Opacity of the ambient artwork in translucent ambient mode: the sky scene
 // stays recognisable, but the wallpaper shows through.
-internal const val AMBIENT_TRANSLUCENT_ALPHA = 0.7f
+internal const val AMBIENT_TRANSLUCENT_ALPHA = 0.6f
 
 // Returns a copy drawn at the given opacity (or this bitmap when fully opaque).
 internal fun Bitmap.faded(alpha: Float): Bitmap {

@@ -18,12 +18,12 @@ enum class WidgetBackground(val id: String, @StringRes val labelRes: Int) {
 
     // Wallpaper shows through (fully, or partly under the translucent ambient
     // artwork), so text needs a shadow to stay readable.
-    val textShadow: Boolean get() = this == NONE || this == TRANSLUCENT_AMBIENT
+    val textShadow: Boolean get() = this == NONE || this == AMBIENT || this == TRANSLUCENT_AMBIENT
 
     companion object {
-        val available: List<WidgetBackground> get() = entries.filter { it != BLUR || DeviceUtils.supportsWidgetBlur }
+        val available: List<WidgetBackground> get() = entries.filter { it != TRANSLUCENT_AMBIENT && (it != BLUR || DeviceUtils.supportsWidgetBlur) }
 
-        fun fromId(id: String?): WidgetBackground = available.firstOrNull { it.id == id } ?: NONE
+        fun fromId(id: String?): WidgetBackground = entries.firstOrNull { it.id == id && (it != BLUR || DeviceUtils.supportsWidgetBlur) } ?: NONE
     }
 }
 
@@ -66,6 +66,20 @@ class WidgetConfigStore(context: Context) {
         prefs.edit().putString(key(appWidgetId), background.id).apply()
     }
 
+    fun translucentAlpha(appWidgetId: Int): Float =
+        prefs.getFloat("translucent_alpha_$appWidgetId", AMBIENT_TRANSLUCENT_ALPHA).coerceIn(0.3f, 0.9f)
+
+    fun setTranslucentAlpha(appWidgetId: Int, alpha: Float) {
+        prefs.edit().putFloat("translucent_alpha_$appWidgetId", alpha.coerceIn(0.3f, 0.9f)).apply()
+    }
+
+    fun translucentEnabled(appWidgetId: Int): Boolean =
+        prefs.getBoolean("translucent_enabled_$appWidgetId", false)
+
+    fun setTranslucentEnabled(appWidgetId: Int, enabled: Boolean) {
+        prefs.edit().putBoolean("translucent_enabled_$appWidgetId", enabled).apply()
+    }
+
     fun forecast(appWidgetId: Int): WidgetForecast = WidgetForecast.fromId(prefs.getString("forecast_$appWidgetId", null))
 
     fun setForecast(appWidgetId: Int, forecast: WidgetForecast) {
@@ -92,7 +106,7 @@ class WidgetConfigStore(context: Context) {
 
     fun remove(appWidgetId: Int) {
         prefs.edit().remove(key(appWidgetId)).remove("forecast_$appWidgetId").remove("spacing_$appWidgetId").remove("theme_$appWidgetId")
-            .remove("location_$appWidgetId").remove("animate_$appWidgetId").apply()
+            .remove("translucent_alpha_$appWidgetId").remove("translucent_enabled_$appWidgetId").remove("location_$appWidgetId").remove("animate_$appWidgetId").apply()
     }
 
     private fun key(appWidgetId: Int) = "background_$appWidgetId"

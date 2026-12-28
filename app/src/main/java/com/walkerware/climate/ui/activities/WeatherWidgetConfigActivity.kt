@@ -79,12 +79,14 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
             val context = LocalContext.current
             val view = LocalView.current
             val store = remember { WidgetConfigStore(context) }
-            var selected by remember { mutableStateOf(store.background(appWidgetId, defaultBackground)) }
+            var selected by remember { mutableStateOf(store.background(appWidgetId, defaultBackground).let { if (it == WidgetBackground.TRANSLUCENT_AMBIENT) WidgetBackground.AMBIENT else it }) }
             var theme by remember { mutableStateOf(store.theme(appWidgetId)) }
             var forecast by remember { mutableStateOf(store.forecast(appWidgetId)) }
             var spacing by remember { mutableStateOf(store.spacing(appWidgetId)) }
             var location by remember { mutableStateOf(store.location(appWidgetId)) }
             var animate by remember { mutableStateOf(store.animate(appWidgetId)) }
+            var translucentAlpha by remember { mutableStateOf(store.translucentAlpha(appWidgetId)) }
+            var translucentEnabled by remember { mutableStateOf(store.translucentEnabled(appWidgetId) || store.background(appWidgetId, defaultBackground) == WidgetBackground.TRANSLUCENT_AMBIENT) }
             var pickingPlace by remember { mutableStateOf(false) }
             val requestLocation = rememberLocationPermissionRequest()
             SettingsScaffold(
@@ -95,6 +97,8 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                         onClick = {
                             HapticUtil.performVirtualKeyHaptic(view)
                             if (isPill) store.setTheme(appWidgetId, theme) else store.setBackground(appWidgetId, selected)
+                            store.setTranslucentAlpha(appWidgetId, translucentAlpha)
+                            store.setTranslucentEnabled(appWidgetId, translucentEnabled)
                             if (supportsForecast) store.setForecast(appWidgetId, forecast)
                             spacing?.let { store.setSpacing(appWidgetId, it) }
                             store.setLocation(appWidgetId, location)
@@ -176,6 +180,41 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                                 labelProvider = { context.getString(it.labelRes) },
                                 modifier = Modifier.fillMaxWidth(),
                             )
+                        }
+                        if (selected != WidgetBackground.NONE) {
+                            Spacer(Modifier.height(16.dp))
+                            RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
+                                IconToggleItem(
+                                    iconRes = R.drawable.rounded_blur_on_24,
+                                    title = stringResource(R.string.widget_config_translucent),
+                                    isChecked = translucentEnabled,
+                                    onCheckedChange = { checked ->
+                                        HapticUtil.performVirtualKeyHaptic(view)
+                                        translucentEnabled = checked
+                                    },
+                                )
+                            }
+                            if (translucentEnabled) {
+                            Spacer(Modifier.height(16.dp))
+                            SectionTitle(R.string.widget_config_translucency)
+                            RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
+                                Slider(
+                                    value = translucentAlpha,
+                                    onValueChange = {
+                                        val stepped = ((it / 0.05f).roundToInt() * 0.05f).coerceIn(0.3f, 0.9f)
+                                        if (stepped != translucentAlpha) HapticUtil.performSliderHaptic(view)
+                                        translucentAlpha = stepped
+                                    },
+                                    onValueChangeFinished = { HapticUtil.performLightHaptic(view) },
+                                    valueRange = 0.3f..0.9f,
+                                    steps = 11,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(MaterialTheme.colorScheme.surfaceBright)
+                                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                                )
+                            }
+                        }
                         }
                         if (supportsForecast) {
                             Spacer(Modifier.height(16.dp))

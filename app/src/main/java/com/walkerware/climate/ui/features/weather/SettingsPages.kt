@@ -82,7 +82,7 @@ fun SettingsPageScreen(page: SettingsPage, onBack: () -> Unit) {
     }
 }
 
-private data class SettingsSearchEntry(@StringRes val titleRes: Int, val page: SettingsPage)
+private data class SettingsSearchEntry(@StringRes val titleRes: Int, val page: SettingsPage, val keywords: String = "")
 
 // Individual settings that jump straight to their page when tapped in search.
 private val SETTINGS_SEARCH_ITEMS = listOf(
@@ -101,7 +101,12 @@ private val SETTINGS_SEARCH_ITEMS = listOf(
     SettingsSearchEntry(R.string.notify_other_alert, SettingsPage.NOTIFICATIONS),
     SettingsSearchEntry(R.string.notify_rain_alert, SettingsPage.NOTIFICATIONS),
     SettingsSearchEntry(R.string.notify_sky_alert, SettingsPage.NOTIFICATIONS),
-    SettingsSearchEntry(R.string.shizuku_setup_title, SettingsPage.NOTIFICATIONS),
+    SettingsSearchEntry(R.string.shizuku_setup_title, SettingsPage.NOTIFICATIONS, "shizuku permissions grant exact alarm battery install optimisation optimization exempt"),
+    SettingsSearchEntry(R.string.weather_section_units, SettingsPage.UNITS, "celsius fahrenheit temperature wind rain pressure measurement"),
+    SettingsSearchEntry(R.string.settings_page_notifications, SettingsPage.NOTIFICATIONS, "alerts alarm exact permission permissions grant battery exempt"),
+    SettingsSearchEntry(R.string.settings_page_location, SettingsPage.LOCATION, "gps place weather source provider model api data"),
+    SettingsSearchEntry(R.string.notify_morning_summary, SettingsPage.NOTIFICATIONS, "morning wake alarm schedule breakfast summary"),
+    SettingsSearchEntry(R.string.notify_evening_summary, SettingsPage.NOTIFICATIONS, "evening night bedtime alarm schedule summary"),
     SettingsSearchEntry(R.string.compatibility_mode_title, SettingsPage.DISPLAY),
     SettingsSearchEntry(R.string.full_light_title, SettingsPage.DISPLAY),
     SettingsSearchEntry(R.string.immersive_mode_title, SettingsPage.DISPLAY),
@@ -148,7 +153,7 @@ fun SettingsSearchField(onOpenPage: (SettingsPage) -> Unit, modifier: Modifier =
         )
         if (query.isNotBlank()) {
             val matches = (SettingsPage.entries.map { SettingsSearchEntry(it.titleRes, it) } + SETTINGS_SEARCH_ITEMS)
-                .filter { stringResource(it.titleRes).contains(query, ignoreCase = true) }
+                .filter { entry -> stringResource(entry.titleRes).contains(query, ignoreCase = true) || entry.keywords.contains(query, ignoreCase = true) }
                 .distinctBy { it.titleRes to it.page }
                 .take(15)
             RoundedCardContainer {

@@ -104,7 +104,7 @@ internal fun NotificationSettingsUI() {
             }
             RoundedCardContainer {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.shizuku_setup_title), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.shizuku_setup_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     Text(
                         stringResource(R.string.shizuku_setup_body),
                         style = MaterialTheme.typography.bodySmall,

@@ -214,6 +214,8 @@
     <string name="widget_bg_none">None</string>
     <string name="widget_bg_ambient">Ambient</string>
     <string name="widget_bg_ambient_translucent">Ambient (translucent)</string>
+    <string name="widget_config_translucency">Translucency</string>
+    <string name="widget_config_translucent">Translucent background</string>
     <string name="shizuku_setup_title">Shizuku one-tap setup</string>
     <string name="shizuku_setup_body">Grant notifications, location, exact alarms, app installs and battery exemption through Shizuku (optional).</string>
     <string name="shizuku_grant_all">Grant all permissions via Shizuku</string>
