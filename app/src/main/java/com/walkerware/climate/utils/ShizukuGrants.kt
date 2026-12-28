@@ -1,0 +1,118 @@
+package com.walkerware.climate.utils
+
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import rikka.shizuku.Shizuku
+import java.util.concurrent.CompletableFuture
+
+/**
+ * Shizuku permission flow: ask for Shizuku access, then grant everything
+ * Climate needs in one tap (runtime permissions + appops + battery
+ * whitelist) through a Shizuku shell. Adapted from Walker Capsule's
+ * ShizukuGrants to Climate's permission set.
+ */
+object ShizukuGrants {
+    private const val TAG = "WalkerClimate"
+    private const val REQUEST_CODE = 1001
+    private const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    @Volatile private var listenerRegistered = false
+
+    /** Runs on the main thread after a permission-request-triggered auto setup completes. */
+    @Volatile var onAutoSetupDone: (() -> Unit)? = null
+
+    private val newProcessMethod by lazy {
+        Shizuku::class.java.getDeclaredMethod(
+            "newProcess",
+            Array<String>::class.java,
+            Array<String>::class.java,
+            String::class.java
+        ).apply { isAccessible = true }
+    }
+
+    fun isInstalled(context: Context): Boolean =
+        runCatching { context.packageManager.getPackageInfo(SHIZUKU_PACKAGE, 0) }.isSuccess
+
+    fun isRunning(): Boolean = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
+
+    fun hasPermission(): Boolean =
+        isRunning() && runCatching {
+            Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+        }.getOrDefault(false)
+
+    /** Registers the grant-result listener once; on grant it runs the full setup. */
+    fun ensureListener(context: Context) {
+        if (listenerRegistered) return
+        synchronized(this) {
+            if (listenerRegistered) return
+            listenerRegistered = true
+        }
+        val app = context.applicationContext
+        runCatching {
+            Shizuku.addRequestPermissionResultListener { _, grantResult ->
+                if (grantResult == PackageManager.PERMISSION_GRANTED) {
+                    scope.launch {
+                        runCatching { autoGrantSetup(app) }
+                        mainHandler.post { onAutoSetupDone?.invoke() }
+                    }
+                }
+            }
+        }.onFailure { Log.w(TAG, "could not register Shizuku permission listener: ${it.message}") }
+    }
+
+    fun requestPermission(context: Context) {
+        ensureListener(context)
+        if (!isRunning()) return
+        runCatching { Shizuku.requestPermission(REQUEST_CODE) }
+            .onFailure { Log.w(TAG, "Shizuku permission request failed: ${it.message}") }
+    }
+
+    suspend fun runShell(command: String): Result<String> = withContext(Dispatchers.IO) {
+        if (!hasPermission()) {
+            return@withContext Result.failure(IllegalStateException("Shizuku permission not granted"))
+        }
+        runCatching {
+            val process = newProcessMethod.invoke(null, arrayOf("sh", "-c", command), null, null) as Process
+            val stdout = CompletableFuture.supplyAsync { process.inputStream.bufferedReader().use { it.readText() } }
+            val stderr = CompletableFuture.supplyAsync { process.errorStream.bufferedReader().use { it.readText() } }
+            val exit = process.waitFor()
+            val out = stdout.get().trim()
+            val err = stderr.get().trim()
+            if (exit != 0) throw RuntimeException("shell exit $exit: $err $out".trim())
+            out
+        }
+    }
+
+    /** The one-tap setup: runtime grants, exact-alarm/install appops, standby + battery whitelist. */
+    suspend fun autoGrantSetup(context: Context): Result<String> = withContext(Dispatchers.IO) {
+        if (!hasPermission()) {
+            return@withContext Result.failure(IllegalStateException("Shizuku permission not granted"))
+        }
+        val pkg = context.packageName
+        val commands = listOf(
+            "appops set $pkg POST_NOTIFICATION allow",
+            "appops set $pkg SCHEDULE_EXACT_ALARM allow",
+            "appops set $pkg REQUEST_INSTALL_PACKAGES allow",
+            "appops set $pkg RUN_IN_BACKGROUND allow",
+            "appops set $pkg RUN_ANY_IN_BACKGROUND allow",
+            "am set-standby-bucket $pkg active",
+            "dumpsys deviceidle whitelist +$pkg",
+            "pm grant $pkg android.permission.POST_NOTIFICATIONS",
+            "pm grant $pkg android.permission.ACCESS_COARSE_LOCATION",
+            "pm grant $pkg android.permission.ACCESS_FINE_LOCATION",
+            "pm grant $pkg android.permission.ACCESS_BACKGROUND_LOCATION"
+        )
+        runShell(commands.joinToString("; "))
+    }
+}

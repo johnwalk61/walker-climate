@@ -214,6 +214,15 @@
     <string name="widget_bg_none">None</string>
     <string name="widget_bg_ambient">Ambient</string>
     <string name="widget_bg_ambient_translucent">Ambient (translucent)</string>
+    <string name="shizuku_setup_title">Shizuku one-tap setup</string>
+    <string name="shizuku_setup_body">Grant notifications, location, exact alarms, app installs and battery exemption through Shizuku (optional).</string>
+    <string name="shizuku_grant_all">Grant all permissions via Shizuku</string>
+    <string name="shizuku_not_installed">Shizuku isn\'t installed</string>
+    <string name="shizuku_not_running">Shizuku isn\'t running — start it first</string>
+    <string name="shizuku_setup_done">Permissions granted via Shizuku</string>
+    <string name="shizuku_setup_failed">Shizuku setup failed</string>
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_search_no_results">No settings match your search</string>
     <string name="widget_bg_material">Material</string>
     <string name="widget_bg_blur">Blur</string>
     <string name="widget_weather_empty">Open Climate</string>

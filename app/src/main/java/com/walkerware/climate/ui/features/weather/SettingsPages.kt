@@ -11,12 +11,21 @@ package com.walkerware.climate.ui.features.weather
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.walkerware.climate.R
@@ -68,6 +77,99 @@ fun SettingsPageScreen(page: SettingsPage, onBack: () -> Unit) {
                 SettingsPage.SCREENSAVER -> ScreensaverSettingsUI()
                 SettingsPage.AI -> AiSettingsUI()
                 SettingsPage.DEVELOPER -> WeatherExperimentsUI()
+            }
+        }
+    }
+}
+
+private data class SettingsSearchEntry(@StringRes val titleRes: Int, val page: SettingsPage)
+
+// Individual settings that jump straight to their page when tapped in search.
+private val SETTINGS_SEARCH_ITEMS = listOf(
+    SettingsSearchEntry(R.string.aqi_provider_title, SettingsPage.LOCATION),
+    SettingsSearchEntry(R.string.precise_location_title, SettingsPage.LOCATION),
+    SettingsSearchEntry(R.string.radar_provider_title, SettingsPage.LOCATION),
+    SettingsSearchEntry(R.string.weather_choose_location, SettingsPage.LOCATION),
+    SettingsSearchEntry(R.string.weather_fill_gaps_title, SettingsPage.LOCATION),
+    SettingsSearchEntry(R.string.weather_model_title, SettingsPage.LOCATION),
+    SettingsSearchEntry(R.string.weather_provider_title, SettingsPage.LOCATION),
+    SettingsSearchEntry(R.string.weather_refresh_interval_title, SettingsPage.LOCATION),
+    SettingsSearchEntry(R.string.notify_morning_summary, SettingsPage.NOTIFICATIONS),
+    SettingsSearchEntry(R.string.notify_evening_summary, SettingsPage.NOTIFICATIONS),
+    SettingsSearchEntry(R.string.notify_severe_alert, SettingsPage.NOTIFICATIONS),
+    SettingsSearchEntry(R.string.notify_alert_haptics, SettingsPage.NOTIFICATIONS),
+    SettingsSearchEntry(R.string.notify_other_alert, SettingsPage.NOTIFICATIONS),
+    SettingsSearchEntry(R.string.notify_rain_alert, SettingsPage.NOTIFICATIONS),
+    SettingsSearchEntry(R.string.notify_sky_alert, SettingsPage.NOTIFICATIONS),
+    SettingsSearchEntry(R.string.shizuku_setup_title, SettingsPage.NOTIFICATIONS),
+    SettingsSearchEntry(R.string.compatibility_mode_title, SettingsPage.DISPLAY),
+    SettingsSearchEntry(R.string.full_light_title, SettingsPage.DISPLAY),
+    SettingsSearchEntry(R.string.immersive_mode_title, SettingsPage.DISPLAY),
+    SettingsSearchEntry(R.string.location_at_top_title, SettingsPage.DISPLAY),
+    SettingsSearchEntry(R.string.locations_expanded_title, SettingsPage.DISPLAY),
+    SettingsSearchEntry(R.string.location_visualization_title, SettingsPage.DISPLAY),
+    SettingsSearchEntry(R.string.reorder_tabs_title, SettingsPage.DISPLAY),
+    SettingsSearchEntry(R.string.search_engine_title, SettingsPage.DISPLAY),
+    SettingsSearchEntry(R.string.shaped_details_title, SettingsPage.DISPLAY),
+    SettingsSearchEntry(R.string.system_font_title, SettingsPage.DISPLAY),
+    SettingsSearchEntry(R.string.weather_effects_title, SettingsPage.DISPLAY),
+    SettingsSearchEntry(R.string.weather_haptics_title, SettingsPage.DISPLAY),
+    SettingsSearchEntry(R.string.screensaver_auto_animate, SettingsPage.SCREENSAVER),
+    SettingsSearchEntry(R.string.screensaver_show_forecast, SettingsPage.SCREENSAVER),
+    SettingsSearchEntry(R.string.timeline_mode, SettingsPage.SCREENSAVER),
+    SettingsSearchEntry(R.string.wallpaper_effects, SettingsPage.SCREENSAVER),
+    SettingsSearchEntry(R.string.wallpaper_set, SettingsPage.SCREENSAVER),
+    SettingsSearchEntry(R.string.wallpaper_smooth, SettingsPage.SCREENSAVER),
+    SettingsSearchEntry(R.string.ai_advanced_title, SettingsPage.AI),
+    SettingsSearchEntry(R.string.ai_provider_title, SettingsPage.AI),
+    SettingsSearchEntry(R.string.dev_demo_mode_title, SettingsPage.DEVELOPER),
+    SettingsSearchEntry(R.string.dev_fetch_scenes_title, SettingsPage.DEVELOPER),
+    SettingsSearchEntry(R.string.dev_freeze_api_title, SettingsPage.DEVELOPER),
+    SettingsSearchEntry(R.string.dev_reset_welcome_title, SettingsPage.DEVELOPER),
+    SettingsSearchEntry(R.string.dev_send_alert_title, SettingsPage.DEVELOPER),
+    SettingsSearchEntry(R.string.dev_send_notification, SettingsPage.DEVELOPER),
+    SettingsSearchEntry(R.string.dev_simulate_alerts_title, SettingsPage.DEVELOPER),
+    SettingsSearchEntry(R.string.dev_simulate_location_title, SettingsPage.DEVELOPER),
+    SettingsSearchEntry(R.string.dev_simulate_rain_title, SettingsPage.DEVELOPER),
+    SettingsSearchEntry(R.string.dev_simulate_weather_title, SettingsPage.DEVELOPER),
+)
+
+@Composable
+fun SettingsSearchField(onOpenPage: (SettingsPage) -> Unit, modifier: Modifier = Modifier) {
+    var query by remember { mutableStateOf("") }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = { Text(stringResource(R.string.settings_search_hint)) },
+            leadingIcon = { Icon(painterResource(R.drawable.rounded_search_24), contentDescription = null) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (query.isNotBlank()) {
+            val matches = (SettingsPage.entries.map { SettingsSearchEntry(it.titleRes, it) } + SETTINGS_SEARCH_ITEMS)
+                .filter { stringResource(it.titleRes).contains(query, ignoreCase = true) }
+                .distinctBy { it.titleRes to it.page }
+                .take(15)
+            RoundedCardContainer {
+                if (matches.isEmpty()) {
+                    Text(
+                        stringResource(R.string.settings_search_no_results),
+                        modifier = Modifier.padding(16.dp),
+                    )
+                } else {
+                    matches.forEach { entry ->
+                        FeatureCard(
+                            title = stringResource(entry.titleRes),
+                            iconRes = entry.page.iconRes,
+                            onClick = {
+                                query = ""
+                                onOpenPage(entry.page)
+                            },
+                            colorKey = entry.page.ordinal * COLOR_STEP,
+                        )
+                    }
+                }
             }
         }
     }

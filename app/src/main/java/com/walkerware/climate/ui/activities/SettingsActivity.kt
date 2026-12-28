@@ -32,6 +32,7 @@ import com.walkerware.climate.ui.core.containers.RoundedCardContainer
 import com.walkerware.climate.ui.features.weather.BackupSettingsItems
 import com.walkerware.climate.ui.features.weather.SettingsPage
 import com.walkerware.climate.ui.features.weather.SettingsPageList
+import com.walkerware.climate.ui.features.weather.SettingsSearchField
 import com.walkerware.climate.ui.features.weather.SettingsPageScreen
 
 class SettingsActivity : ComponentActivity() {
@@ -85,6 +86,8 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPage: (SettingsPage) -> Unit) {
         RoundedCardContainer(modifier = itemModifier) {
             BackupSettingsItems()
         }
+        Spacer(Modifier.height(16.dp))
+        SettingsSearchField(onOpenPage, itemModifier)
         Spacer(Modifier.height(16.dp))
         SettingsPageList(developerMode, onOpenPage, itemModifier)
         Spacer(Modifier.height(32.dp))
