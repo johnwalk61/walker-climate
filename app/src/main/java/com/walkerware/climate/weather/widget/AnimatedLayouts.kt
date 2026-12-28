@@ -22,6 +22,11 @@ import com.walkerware.climate.weather.icons.WeatherIconPacks
 import com.walkerware.climate.weather.aqi.AqiCategory
 import kotlin.math.ceil
 import kotlin.math.min
+import java.util.Locale
+import java.time.format.DateTimeFormatter
+import java.time.ZoneId
+import java.time.Instant
+import android.text.format.DateFormat
 
 internal enum class AnimatedKind(private val receiver: Class<*>, val defaultBackground: WidgetBackground = WidgetBackground.NONE) {
     WEATHER(WeatherWidgetReceiver::class.java),
@@ -31,6 +36,8 @@ internal enum class AnimatedKind(private val receiver: Class<*>, val defaultBack
     PILL(PillWidgetReceiver::class.java),
     NOWCAST(NowcastWidgetReceiver::class.java),
     AQI(AqiWidgetReceiver::class.java),
+    TIME(WeatherTimeWidgetReceiver::class.java),
+    TIME_DAILY(WeatherTimeDailyWidgetReceiver::class.java),
     ;
 
     companion object {
@@ -86,6 +93,14 @@ internal suspend fun animatedScene(
         AnimatedKind.PILL -> {
             canvas.pill(weatherWidgetData(context, weather, WidgetForecast.OFF), WidgetConfigStore(context).theme(appWidgetId))
             return AnimatedScene(mode, canvas.sprites, effects = false)
+        }
+        AnimatedKind.TIME -> {
+            val fc = WidgetConfigStore(context).forecast(appWidgetId).takeUnless { it == WidgetForecast.OFF } ?: WidgetForecast.HOURLY
+            canvas.time(weatherWidgetData(context, weather, fc), weather.now)
+        }
+        AnimatedKind.TIME_DAILY -> {
+            val fc = WidgetConfigStore(context).forecast(appWidgetId).takeUnless { it == WidgetForecast.OFF } ?: WidgetForecast.DAILY
+            canvas.time(weatherWidgetData(context, weather, fc), weather.now)
         }
     }
     return AnimatedScene(mode, canvas.sprites)
@@ -360,6 +375,63 @@ private class SpriteBuilder(
         val value = digits(number, innerPx * 0.84f, areaHeight, numberColor)
         add(value, left + (innerPx - value.width) / 2, top + (areaHeight - value.height) / 2, 0f, Entrance.POP)
         add(caption, left + (innerPx - caption.width) / 2, top + areaHeight + 6f * density, 0.2f)
+    }
+
+    fun time(data: WeatherWidgetData, nowMillis: Long) {
+        val wide = size.width >= 300.dp
+        val desiredStrip = (size.height * 0.46f).coerceIn(80.dp, 150.dp)
+        val maxStrip = (size.height - padding * 2 - 78.dp).coerceAtLeast(0.dp)
+        val stripHeight = if (data.forecast.isNotEmpty()) desiredStrip.coerceAtMost(maxStrip) else 0.dp
+        val showStrip = stripHeight >= 60.dp
+        val effectiveStrip = if (showStrip) stripHeight else 0.dp
+        val stripGap = if (showStrip) padding * 0.5f else 0.dp
+        val heroHeight = size.height - padding * 2 - effectiveStrip - stripGap
+        val imageHeight = (heroHeight - if (wide) 40.dp else 48.dp).coerceAtLeast(24.dp)
+        val iconPx = px(minOf(if (wide) 63.dp else 57.dp, imageHeight)).toInt().coerceAtLeast(1)
+        val imagePx = px(imageHeight)
+        val zone = ZoneId.systemDefault()
+        val nowInstant = Instant.ofEpochMilli(nowMillis).atZone(zone)
+        val timePattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm"
+        val timeLabel = nowInstant.format(DateTimeFormatter.ofPattern(timePattern, Locale.getDefault()))
+        val dateLabel = nowInstant.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()))
+        val heroPx = px(heroHeight)
+        val temp = digits(data.temperature, px(size.width * 0.43f), imagePx)
+        if (wide) {
+            val timeBitmap = digits(timeLabel, px(size.width * 0.40f), imagePx)
+            val date = text(dateLabel, 11f * fontScale, innerPx)
+            val subtitle = text(data.subtitle, 12f * fontScale, innerPx)
+            val iconBmp = icon(data.icon, iconPx)
+            val leftColH = timeBitmap.height + date.height
+            val rowH = maxOf(iconBmp.height, temp.height)
+            val rightColH = rowH + subtitle.height
+            val leftX = left + px(8.dp)
+            val rightRowW = iconBmp.width + px(6.dp) + temp.width
+            val rightX = left + innerPx - px(8.dp) - rightRowW
+            val leftTop = top + (heroPx - leftColH) / 2
+            val rightTop = top + (heroPx - rightColH) / 2
+            add(timeBitmap, leftX, leftTop, 0f)
+            add(date, leftX, leftTop + timeBitmap.height, 0.05f)
+            add(iconBmp, rightX, rightTop + (rowH - iconBmp.height) / 2, 0.15f, Entrance.POP)
+            add(temp, rightX + iconBmp.width + px(6.dp), rightTop + (rowH - temp.height) / 2, 0.1f)
+            add(subtitle, rightX + (rightRowW - subtitle.width), rightTop + rowH, 0.25f)
+        } else {
+            val timeText = text(timeLabel, 18f * fontScale, innerPx * 0.45f)
+            val date = text(dateLabel, 11f * fontScale, innerPx * 0.5f)
+            val row1H = maxOf(timeText.height, date.height)
+            val row2Top = top + row1H + px(4.dp)
+            val row2H = heroPx - row1H - px(4.dp)
+            val iconBmp = icon(data.icon, iconPx)
+            val subtitle = text(data.subtitle, 12f * fontScale, innerPx * 0.4f)
+            val contentH = maxOf(iconBmp.height, maxOf(temp.height, subtitle.height))
+            val contentTop = row2Top + (row2H - contentH) / 2
+            val leftX = left + px(8.dp)
+            add(timeText, leftX, top + (row1H - timeText.height) / 2, 0f)
+            add(date, left + innerPx - px(8.dp) - date.width, top + (row1H - date.height) / 2, 0.05f)
+            add(iconBmp, leftX, contentTop + (contentH - iconBmp.height) / 2, 0.15f, Entrance.POP)
+            add(temp, leftX + iconBmp.width + px(6.dp), contentTop + (contentH - temp.height) / 2, 0.1f)
+            add(subtitle, left + innerPx - px(8.dp) - subtitle.width, contentTop + (contentH - subtitle.height) / 2, 0.25f)
+        }
+        if (showStrip) forecast(data.forecast, top + heroPx + px(stripGap), stripHeight, 0.35f)
     }
 
     fun pill(data: WeatherWidgetData, theme: WidgetTheme) {

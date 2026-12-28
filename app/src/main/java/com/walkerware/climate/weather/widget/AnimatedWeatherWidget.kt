@@ -83,8 +83,7 @@ object AnimatedWeatherWidget {
         if (!isSupported) return false
         val kind = kind(context, appWidgetId) ?: return false
         val store = WidgetConfigStore(context)
-        return store.animate(appWidgetId) &&
-            (kind == AnimatedKind.PILL || store.background(appWidgetId, kind.defaultBackground) != WidgetBackground.BLUR)
+        return store.animate(appWidgetId)
     }
 
     internal suspend fun publish(context: Context, id: GlanceId): Boolean =
@@ -161,16 +160,16 @@ object AnimatedWeatherWidget {
         writer.root {
             writer.startBox(RecordingModifier().fillMaxSize())
             writer.startCanvas(RecordingModifier().fillMaxSize().onClick(HostAction(CLICK_ID)))
-            if (mode == WidgetBackground.MATERIAL) {
+            if (mode == WidgetBackground.MATERIAL || mode == WidgetBackground.BLUR) {
                 val corner = WIDGET_CORNER.value * density
-                val plateColor = DynamicThemeColorProviders.widgetBackground.getColor(context).toArgb()
-                writer.rcPaint.setColor(
-                    if (fadeAlpha < 1f) {
-                        android.graphics.Color.argb((fadeAlpha * 255).roundToInt(), android.graphics.Color.red(plateColor), android.graphics.Color.green(plateColor), android.graphics.Color.blue(plateColor))
-                    } else {
-                        plateColor
-                    },
-                ).commit()
+                val base = DynamicThemeColorProviders.widgetBackground.getColor(context).toArgb()
+                val alpha = if (mode == WidgetBackground.BLUR && fadeAlpha >= 1f) 0.55f else fadeAlpha
+                val plateColor = if (alpha < 1f) {
+                    android.graphics.Color.argb((alpha * 255).roundToInt(), android.graphics.Color.red(base), android.graphics.Color.green(base), android.graphics.Color.blue(base))
+                } else {
+                    base
+                }
+                writer.rcPaint.setColor(plateColor).commit()
                 writer.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), corner, corner)
             }
             writer.rcPaint.setColor(android.graphics.Color.WHITE).commit()

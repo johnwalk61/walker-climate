@@ -229,7 +229,7 @@ class WeatherWidgetConfigActivity : ComponentActivity() {
                                 )
                             }
                         }
-                        if (supportsAnimation && selected != WidgetBackground.BLUR) AnimateToggle(animate) { animate = it }
+                        if (supportsAnimation) AnimateToggle(animate) { animate = it }
                         Spacer(Modifier.height(16.dp))
                         SectionTitle(R.string.widget_config_section_spacing)
                         RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
