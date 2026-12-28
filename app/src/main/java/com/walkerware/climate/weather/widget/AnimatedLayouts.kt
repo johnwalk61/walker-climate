@@ -101,7 +101,7 @@ private class SpriteBuilder(
 
     private val density = context.resources.displayMetrics.density
     private val fontScale = context.widgetFontScale
-    private val shadow = mode == WidgetBackground.NONE
+    private val shadow = mode.textShadow
     private val color = if (mode.plated) DynamicThemeColorProviders.onSurface.getColor(context).toArgb() else WIDGET_TEXT_ARGB
     private val muted = ColorUtils.setAlphaComponent(color, 170)
     private val innerWidth = size.width - padding * 2

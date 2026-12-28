@@ -192,7 +192,7 @@ private fun CardContent(
     val density = resources.displayMetrics.density
     val fontScale = context.widgetFontScale
     val textScale = size.textScale(DpSize(360.dp, 210.dp))
-    val shadow = mode == WidgetBackground.NONE
+    val shadow = mode.textShadow
     val textArgb = WIDGET_TEXT_ARGB
     val mutedArgb = ColorUtils.setAlphaComponent(textArgb, 190)
     val textTint = widgetTextTint(mode)

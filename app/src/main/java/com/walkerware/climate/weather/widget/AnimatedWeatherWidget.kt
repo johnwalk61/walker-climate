@@ -147,7 +147,11 @@ object AnimatedWeatherWidget {
         val height = (size.height.value * density).roundToInt().coerceAtLeast(1)
         val rain = weather.effectSpec.layers.filterIsInstance<WeatherEffectLayer.Rain>().firstOrNull().takeIf { scene.effects }
         val dropColor = if (mode.plated) DynamicThemeColorProviders.onSurface.getColor(context).toArgb() else WIDGET_TEXT_ARGB
-        val scenery = if (mode == WidgetBackground.AMBIENT) scenery(context, weather, width, height) else null
+        val scenery = if (mode == WidgetBackground.AMBIENT || mode == WidgetBackground.TRANSLUCENT_AMBIENT) {
+            scenery(context, weather, width, height, if (mode == WidgetBackground.TRANSLUCENT_AMBIENT) AMBIENT_TRANSLUCENT_ALPHA else 1f)
+        } else {
+            null
+        }
         val writer = RcPlatformProfiles.WIDGETS_V6.create(CreationDisplayInfo(width, height, metrics.densityDpi), null)
         writer.root {
             writer.startBox(RecordingModifier().fillMaxSize())
@@ -175,7 +179,7 @@ object AnimatedWeatherWidget {
         endBox()
     }
 
-    private fun scenery(context: Context, weather: WidgetWeather, width: Int, height: Int): Scenery {
+    private fun scenery(context: Context, weather: WidgetWeather, width: Int, height: Int, alpha: Float = 1f): Scenery {
         val density = context.resources.displayMetrics.density
         val layers = weather.effectSpec.layers.filterNot { it is WeatherEffectLayer.Rain }
         val (glow, others) = layers.partition { it is WeatherEffectLayer.SunGlow }
@@ -195,10 +199,10 @@ object AnimatedWeatherWidget {
         )
         val body = WidgetAmbientRenderer.body(weather.snapshot, weather.now, scaledWidth, scaledHeight, density * AMBIENT_SCALE)
         return Scenery(
-            sky = render(emptyList(), sky = true),
-            glow = glow.takeIf { it.isNotEmpty() }?.let { render(it, sky = false) },
-            body = body?.first,
-            weather = others.takeIf { it.isNotEmpty() }?.let { render(it, sky = false) },
+            sky = render(emptyList(), sky = true).faded(alpha),
+            glow = glow.takeIf { it.isNotEmpty() }?.let { render(it, sky = false).faded(alpha) },
+            body = body?.first?.faded(alpha),
+            weather = others.takeIf { it.isNotEmpty() }?.let { render(it, sky = false).faded(alpha) },
             bodyX = (body?.second?.x ?: 0f) / AMBIENT_SCALE,
             bodyY = (body?.second?.y ?: 0f) / AMBIENT_SCALE,
         )

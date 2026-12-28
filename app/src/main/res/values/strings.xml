@@ -213,6 +213,7 @@
     <string name="widget_forecast_daily">Daily</string>
     <string name="widget_bg_none">None</string>
     <string name="widget_bg_ambient">Ambient</string>
+    <string name="widget_bg_ambient_translucent">Ambient (translucent)</string>
     <string name="widget_bg_material">Material</string>
     <string name="widget_bg_blur">Blur</string>
     <string name="widget_weather_empty">Open Climate</string>

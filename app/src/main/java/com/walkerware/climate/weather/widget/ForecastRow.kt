@@ -88,7 +88,7 @@ internal fun ForecastRow(
     val textColor = widgetTextColor(mode)
     val textArgb = WIDGET_TEXT_ARGB
     val textTint = widgetTextTint(mode)
-    val shadow = mode == WidgetBackground.NONE
+    val shadow = mode.textShadow
     val hasSecondary = items.any { it.secondary != null }
 
     val count = (width.value / MIN_ITEM_DP).toInt().coerceAtLeast(MIN_COLUMNS).coerceIn(1, items.size.coerceAtLeast(1))

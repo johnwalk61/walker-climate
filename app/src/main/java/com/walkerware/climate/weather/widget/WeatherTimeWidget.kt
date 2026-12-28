@@ -97,7 +97,7 @@ private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast) {
     val density = context.resources.displayMetrics.density
     val padding = size.fitSpacing(spacing)
     val textColor = widgetTextColor(mode)
-    val shadow = mode == WidgetBackground.NONE
+    val shadow = mode.textShadow
     val wide = size.width >= 300.dp
 
     // Strip gets a generous share, but the hero row always keeps enough

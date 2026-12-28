@@ -153,7 +153,7 @@ private fun WeatherWidgetContent(
     val textColor = widgetTextColor(mode)
     val textArgb = WIDGET_TEXT_ARGB
     
-    val shadow = mode == WidgetBackground.NONE
+    val shadow = mode.textShadow
     val padding = size.fitSpacing(spacing)
     
     val sectionGap = padding * 0.5f
@@ -253,7 +253,7 @@ private fun InlineWeather(
     val metrics = context.resources.displayMetrics
     val density = metrics.density
     val fontScale = context.widgetFontScale
-    val shadow = mode == WidgetBackground.NONE
+    val shadow = mode.textShadow
     val gap = (width * 0.055f).coerceIn(8.dp, 22.dp)
     val iconSize = if (width >= 190.dp) (height * 0.4f).coerceIn(18.dp, 40.dp) * textScale else 0.dp
     val tempWidth = width * 0.36f * textScale

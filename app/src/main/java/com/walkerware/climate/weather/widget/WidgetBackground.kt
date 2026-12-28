@@ -8,12 +8,17 @@ import com.walkerware.climate.utils.DeviceUtils
 enum class WidgetBackground(val id: String, @StringRes val labelRes: Int) {
     NONE("none", R.string.widget_bg_none),
     AMBIENT("ambient", R.string.widget_bg_ambient),
+    TRANSLUCENT_AMBIENT("translucent_ambient", R.string.widget_bg_ambient_translucent),
     MATERIAL("material", R.string.widget_bg_material),
     BLUR("blur", R.string.widget_bg_blur),
     ;
 
     // Draws its own surface, so content takes the theme colours rather than white.
     val plated: Boolean get() = this == MATERIAL || this == BLUR
+
+    // Wallpaper shows through (fully, or partly under the translucent ambient
+    // artwork), so text needs a shadow to stay readable.
+    val textShadow: Boolean get() = this == NONE || this == TRANSLUCENT_AMBIENT
 
     companion object {
         val available: List<WidgetBackground> get() = entries.filter { it != BLUR || DeviceUtils.supportsWidgetBlur }

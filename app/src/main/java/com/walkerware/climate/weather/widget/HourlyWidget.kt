@@ -100,7 +100,7 @@ internal fun ForecastWidgetContent(
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
     val padding = size.fitSpacing(spacing)
-    val shadow = mode == WidgetBackground.NONE
+    val shadow = mode.textShadow
 
     WidgetSurface(mode, weather) {
         if (items.isEmpty()) {

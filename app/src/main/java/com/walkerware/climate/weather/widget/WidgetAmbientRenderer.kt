@@ -26,6 +26,7 @@ import com.walkerware.climate.weather.model.WeatherSnapshot
 import com.walkerware.climate.weather.moonPhaseAt
 import kotlin.math.PI
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 // The app's sky background (palette gradient plus the sun or moon glow), drawn for the widget.
@@ -130,4 +131,16 @@ object WidgetAmbientRenderer {
 
     private fun withAlpha(color: Int, alpha: Float): Int =
         (color and 0x00FFFFFF) or ((alpha.coerceIn(0f, 1f) * 255).toInt() shl 24)
+}
+
+// Opacity of the ambient artwork in translucent ambient mode: the sky scene
+// stays recognisable, but the wallpaper shows through.
+internal const val AMBIENT_TRANSLUCENT_ALPHA = 0.7f
+
+// Returns a copy drawn at the given opacity (or this bitmap when fully opaque).
+internal fun Bitmap.faded(alpha: Float): Bitmap {
+    if (alpha >= 1f) return this
+    val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    Canvas(out).drawBitmap(this, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.alpha = (alpha * 255).roundToInt() })
+    return out
 }

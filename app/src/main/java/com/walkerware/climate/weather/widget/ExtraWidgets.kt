@@ -138,7 +138,7 @@ private fun NowcastContent(
     val context = LocalContext.current
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
-    val shadow = mode == WidgetBackground.NONE
+    val shadow = mode.textShadow
     val padding = size.fitSpacing(spacing)
     val side = sidePadding(padding)
     val widthPx = ((size.width - side * 2).value * density).toInt()
@@ -268,7 +268,7 @@ private fun AqiContent(
     val context = LocalContext.current
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
-    val shadow = mode == WidgetBackground.NONE
+    val shadow = mode.textShadow
     val padding = size.fitSpacing(spacing)
     val widthPx = ((size.width - padding * 2).value * density).toInt()
     val heightPx = ((size.height - padding * 2).value * density).toInt()

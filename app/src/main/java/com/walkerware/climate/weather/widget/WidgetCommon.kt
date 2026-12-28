@@ -110,8 +110,8 @@ internal fun WidgetSurface(
     val context = LocalContext.current
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
-    val ambient = if (mode == WidgetBackground.AMBIENT) {
-        remember(weather?.snapshot, weather?.now, weather?.timeOverride, weather?.effectSpec, size) {
+    val ambient = if (mode == WidgetBackground.AMBIENT || mode == WidgetBackground.TRANSLUCENT_AMBIENT) {
+        remember(weather?.snapshot, weather?.now, weather?.timeOverride, weather?.effectSpec, size, mode) {
             WidgetAmbientRenderer.render(
                 weather?.snapshot,
                 weather?.now ?: System.currentTimeMillis(),
@@ -121,7 +121,7 @@ internal fun WidgetSurface(
                 (size.height.value * density).toInt(),
                 WIDGET_CORNER.value * density,
                 density,
-            )
+            ).let { if (mode == WidgetBackground.TRANSLUCENT_AMBIENT) it.faded(AMBIENT_TRANSLUCENT_ALPHA) else it }
         }
     } else {
         null
