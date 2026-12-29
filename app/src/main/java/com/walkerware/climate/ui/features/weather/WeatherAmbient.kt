@@ -393,6 +393,7 @@ internal fun AmbientWeatherScene(
     animateIntro: Boolean = false,
     autoAnimate: Boolean = false,
     clockScale: Float = 1f,
+    nightBold: Boolean = false,
 ) {
     val snapshot = presentation.snapshot
     val spec = presentation.effectSpec
@@ -469,6 +470,7 @@ internal fun AmbientWeatherScene(
                                 alpha = reveal
                                 translationY = (1f - reveal) * 48.dp.toPx()
                             },
+                        nightBold = nightBold,
                     )
                     AmbientSurroundings(
                         split = split,
@@ -478,6 +480,7 @@ internal fun AmbientWeatherScene(
                                 presentation.palette,
                                 clockModifier.onSizeChanged { clockPx.intValue = it.height },
                                 clockScale = clockScale,
+                                heavy = nightBold,
                                 timeMillis = presentation.clockLabel.takeIf { timeline != null },
                                 showReturn = showReturn && !autoAnimate,
                                 atNow = presentation.timelineAtNow,

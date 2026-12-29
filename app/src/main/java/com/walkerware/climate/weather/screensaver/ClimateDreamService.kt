@@ -9,6 +9,7 @@ import android.service.dreams.DreamService
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
@@ -100,6 +101,7 @@ private fun DreamContent(onDismiss: () -> Unit) {
     val dimEnabled = settings.isScreensaverDimEnabled()
     val autoBrightness = dimEnabled && settings.isScreensaverAutoBrightnessEnabled()
     var autoBrightnessLevel by remember { mutableFloatStateOf(settings.getScreensaverBrightness()) }
+    var lowLight by remember { mutableStateOf(false) }
     if (autoBrightness) {
         DisposableEffect(context) {
             val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
@@ -109,6 +111,7 @@ private fun DreamContent(onDismiss: () -> Unit) {
                 override fun onSensorChanged(event: SensorEvent) {
                     val lux = event.values.firstOrNull() ?: return
                     smoothedLux = if (smoothedLux < 0f) lux else smoothedLux + 0.15f * (lux - smoothedLux)
+                    lowLight = smoothedLux < 60f
                     val level = brightnessForLux(smoothedLux)
                     if (abs(level - autoBrightnessLevel) >= 0.01f) autoBrightnessLevel = level
                 }
@@ -121,8 +124,11 @@ private fun DreamContent(onDismiss: () -> Unit) {
         }
     }
     val effectiveBrightness = if (autoBrightness) autoBrightnessLevel else settings.getScreensaverBrightness()
+    // At night or in low light the skinny ambient type vanishes, so the dream
+    // swaps the clock and temperature digits to a heavy weight (see AmbientClock/Header).
+    val nightBold = lowLight || state.snapshot?.isDay == false
     Box(Modifier.fillMaxSize()) {
-        AmbientWeatherScene(rememberWeatherPresentation(state.snapshot, timeline), settings.isAmbientForecastEnabled(), onDismiss = onDismiss, animateIntro = true, autoAnimate = settings.isScreensaverAutoAnimateEnabled(), clockScale = settings.getScreensaverClockScale())
+        AmbientWeatherScene(rememberWeatherPresentation(state.snapshot, timeline), settings.isAmbientForecastEnabled(), onDismiss = onDismiss, animateIntro = true, autoAnimate = settings.isScreensaverAutoAnimateEnabled(), clockScale = settings.getScreensaverClockScale(), nightBold = nightBold)
         if (dimEnabled) {
             // Dim by content (a black overlay scaled by the brightness setting):
             // window-brightness attributes get overridden by the dream host.
@@ -136,9 +142,9 @@ private fun DreamContent(onDismiss: () -> Unit) {
 }
 
 private val LUX_POINTS = floatArrayOf(0f, 10f, 50f, 200f, 1000f, 5000f, 20000f)
-private val BRIGHTNESS_POINTS = floatArrayOf(0.10f, 0.12f, 0.18f, 0.26f, 0.38f, 0.52f, 0.60f)
+private val BRIGHTNESS_POINTS = floatArrayOf(0.18f, 0.20f, 0.26f, 0.33f, 0.42f, 0.54f, 0.60f)
 
-/** Maps ambient light (lux) to a screensaver brightness (10% in darkness up to the slider's
+/** Maps ambient light (lux) to a screensaver brightness (18% in darkness up to the slider's
  *  60% cap), interpolating in log space so dark rooms stay dim but readable and daylight caps at the top. */
 internal fun brightnessForLux(lux: Float): Float {
     val x = log10((lux.coerceAtLeast(0f) + 1f).toDouble())

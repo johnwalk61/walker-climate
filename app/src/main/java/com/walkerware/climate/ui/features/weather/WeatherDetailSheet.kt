@@ -1848,7 +1848,7 @@ internal fun temperatureFont(widthAxis: Int, weightAxis: Int): FontFamily {
 }
 
 @Composable
-internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: WeatherPalette, progressOf: () -> Float, ambientOf: () -> Float, modifier: Modifier) {
+internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: WeatherPalette, progressOf: () -> Float, ambientOf: () -> Float, modifier: Modifier, nightBold: Boolean = false) {
     val progress = progressOf()
     val ambient = ambientOf()
     val signedNumber = WeatherFormat.temperature(snapshot.tempC, unit).removeSuffix("°").filterNot { it == '\u2066' || it == '\u2069' }
@@ -1863,7 +1863,7 @@ internal fun Header(snapshot: WeatherSnapshot, unit: TemperatureUnit, palette: W
     
     val heightCap = ((screenHeightDp * 0.6f - HEADER_EXTRAS_DP) / 0.86f / fontScale).coerceAtLeast(64f)
     val expanded = minOf(if (number.length >= 3) 290f else 390f, heightCap)
-    val font = temperatureFont(lerp(52f, 125f, progress).roundToInt(), lerp(1f, 800f, progress).roundToInt())
+    val font = if (nightBold) temperatureFont(72, 550) else temperatureFont(lerp(52f, 125f, progress).roundToInt(), lerp(1f, 800f, progress).roundToInt())
     val ambientMax = screenHeightDp * 0.72f / 0.86f / fontScale
     val letterSpacing = lerp(lerp(-14f, -1f, progress), -14f * ambientMax / 390f, ambient)
     val textMeasurer = rememberTextMeasurer()
@@ -2689,6 +2689,7 @@ internal fun AmbientClock(
     palette: WeatherPalette,
     modifier: Modifier,
     clockScale: Float = 1f,
+    heavy: Boolean = false,
     timeMillis: Long? = null,
     showReturn: Boolean = false,
     atNow: Boolean = true,
@@ -2709,7 +2710,7 @@ internal fun AmbientClock(
     var previous by remember { mutableLongStateOf(shown) }
     val forward = shown >= previous
     SideEffect { previous = shown }
-    val clockStyle = TextStyle(fontFamily = temperatureFont(70, 200), fontSize = 40.sp * clockScale)
+    val clockStyle = TextStyle(fontFamily = temperatureFont(70, if (heavy) 600 else 200), fontSize = 40.sp * clockScale)
     Column(
         modifier = modifier
             .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
@@ -2747,7 +2748,7 @@ internal fun AmbientClock(
             Box(Modifier.width(TIMELINE_RETURN_SIZE).align(Alignment.Bottom).padding(start = 4.dp, bottom = 8.dp)) {
                 if (!is24Hour) {
                     val meridiem = remember(shown, WeatherTime.zone) { WeatherTime.formatter("a").format(Date(shown)) }
-                    CounterText(meridiem, palette.onBase, TextStyle(fontFamily = temperatureFont(70, 200), fontSize = 16.sp * clockScale), forward = forward)
+                    CounterText(meridiem, palette.onBase, TextStyle(fontFamily = temperatureFont(70, if (heavy) 600 else 200), fontSize = 16.sp * clockScale), forward = forward)
                 }
             }
         }
