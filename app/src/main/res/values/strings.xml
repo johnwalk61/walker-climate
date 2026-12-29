@@ -25,7 +25,9 @@
     <string name="screensaver_auto_brightness">Auto brightness</string>
     <string name="screensaver_auto_brightness_desc">Follow the light sensor: brighter in a lit room, dimmer in the dark. Overrides the brightness slider.</string>
     <string name="screensaver_brightness">Screen brightness</string>
+    <string name="screensaver_brightness_desc">Left is dimmest (5%), right is brightest (60%).</string>
     <string name="screensaver_clock_size">Clock size</string>
+    <string name="screensaver_clock_size_desc">Left is smaller, right is bigger. 100% is normal size; 300% is three times as big.</string>
     <string name="timeline_now">Now</string>
     <string name="timeline_tomorrow">Tomorrow</string>
     <string name="timeline_back_to_now">Back to now</string>

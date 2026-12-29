@@ -119,7 +119,14 @@ internal fun ScreensaverSettingsUI() {
         )
         Text(
             stringResource(R.string.screensaver_clock_size) + " · " + (screensaverClockScale * 100).toInt() + "%",
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+        )
+        Text(
+            stringResource(R.string.screensaver_clock_size_desc),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(start = 16.dp, top = 2.dp, end = 16.dp),
         )
         Slider(
             value = screensaverClockScale,
@@ -162,7 +169,14 @@ internal fun ScreensaverSettingsUI() {
             if (!screensaverAutoBrightness) {
             Text(
                 stringResource(R.string.screensaver_brightness) + " · " + (screensaverBrightness * 100).toInt() + "%",
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+            )
+            Text(
+                stringResource(R.string.screensaver_brightness_desc),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(start = 16.dp, top = 2.dp, end = 16.dp),
             )
             Slider(
                 value = screensaverBrightness,
