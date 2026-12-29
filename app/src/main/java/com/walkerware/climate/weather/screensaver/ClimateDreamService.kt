@@ -47,6 +47,11 @@ class ClimateDreamService : DreamService(), LifecycleOwner, SavedStateRegistryOw
         isInteractive = true
         isFullscreen = true
         isScreenBright = true
+        if (SettingsRepository(this).isScreensaverDimEnabled()) {
+            val attrs = window.attributes
+            attrs.screenBrightness = SettingsRepository(this).getScreensaverBrightness().coerceIn(0.01f, 1f)
+            window.attributes = attrs
+        }
         val decor = window.decorView
         decor.setViewTreeLifecycleOwner(this)
         decor.setViewTreeSavedStateRegistryOwner(this)

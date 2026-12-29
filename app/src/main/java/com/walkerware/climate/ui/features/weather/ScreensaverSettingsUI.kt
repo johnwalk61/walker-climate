@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -24,7 +25,14 @@ import androidx.compose.ui.unit.dp
 import com.walkerware.climate.R
 import com.walkerware.climate.data.repository.SettingsRepository
 import com.walkerware.climate.ui.core.cards.IconToggleItem
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
 import com.walkerware.climate.ui.core.containers.RoundedCardContainer
+import kotlin.math.roundToInt
 import com.walkerware.climate.utils.HapticUtil
 import com.walkerware.climate.weather.wallpaper.ClimateWallpaperService
 
@@ -36,6 +44,8 @@ internal fun ScreensaverSettingsUI() {
     var ambientForecast by remember { mutableStateOf(settings.isAmbientForecastEnabled()) }
     var ambientTimeline by remember { mutableStateOf(settings.isAmbientTimelineEnabled()) }
     var screensaverAutoAnimate by remember { mutableStateOf(settings.isScreensaverAutoAnimateEnabled()) }
+    var screensaverDim by remember { mutableStateOf(settings.isScreensaverDimEnabled()) }
+    var screensaverBrightness by remember { mutableStateOf(settings.getScreensaverBrightness()) }
 
     RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
         IconToggleItem(
@@ -105,5 +115,37 @@ internal fun ScreensaverSettingsUI() {
                 settings.setScreensaverAutoAnimateEnabled(it)
             },
         )
+        IconToggleItem(
+            iconRes = R.drawable.rounded_bedtime_24,
+            title = stringResource(R.string.screensaver_dim_screen),
+            isChecked = screensaverDim,
+            onCheckedChange = { checked ->
+                HapticUtil.performVirtualKeyHaptic(view)
+                screensaverDim = checked
+                settings.setScreensaverDimEnabled(checked)
+            },
+        )
+        if (screensaverDim) {
+            Text(
+                stringResource(R.string.screensaver_brightness),
+                modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+            )
+            Slider(
+                value = screensaverBrightness,
+                onValueChange = {
+                    val stepped = ((it / 0.05f).roundToInt() * 0.05f).coerceIn(0.05f, 0.6f)
+                    if (stepped != screensaverBrightness) HapticUtil.performSliderHaptic(view)
+                    screensaverBrightness = stepped
+                    settings.setScreensaverBrightness(stepped)
+                },
+                onValueChangeFinished = { HapticUtil.performLightHaptic(view) },
+                valueRange = 0.05f..0.6f,
+                steps = 10,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceBright)
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+            )
+        }
     }
 }
