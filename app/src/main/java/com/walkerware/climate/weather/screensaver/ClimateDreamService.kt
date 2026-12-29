@@ -88,7 +88,7 @@ private fun DreamContent(onDismiss: () -> Unit) {
     }
     val timeline = remember { WeatherTimeline() }
     Box(Modifier.fillMaxSize()) {
-        AmbientWeatherScene(rememberWeatherPresentation(state.snapshot, timeline), settings.isAmbientForecastEnabled(), onDismiss = onDismiss, animateIntro = true, autoAnimate = settings.isScreensaverAutoAnimateEnabled())
+        AmbientWeatherScene(rememberWeatherPresentation(state.snapshot, timeline), settings.isAmbientForecastEnabled(), onDismiss = onDismiss, animateIntro = true, autoAnimate = settings.isScreensaverAutoAnimateEnabled(), clockScale = settings.getScreensaverClockScale())
         if (settings.isScreensaverDimEnabled()) {
             // Dim by content (a black overlay scaled by the brightness setting):
             // window-brightness attributes get overridden by the dream host.

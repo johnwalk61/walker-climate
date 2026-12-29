@@ -392,6 +392,7 @@ internal fun AmbientWeatherScene(
     onDismiss: (() -> Unit)? = null,
     animateIntro: Boolean = false,
     autoAnimate: Boolean = false,
+    clockScale: Float = 1f,
 ) {
     val snapshot = presentation.snapshot
     val spec = presentation.effectSpec
@@ -476,6 +477,7 @@ internal fun AmbientWeatherScene(
                                 { 0.4f + 0.6f * stage(0.3f, 0.75f) },
                                 presentation.palette,
                                 clockModifier.onSizeChanged { clockPx.intValue = it.height },
+                                clockScale = clockScale,
                                 timeMillis = presentation.clockLabel.takeIf { timeline != null },
                                 showReturn = showReturn && !autoAnimate,
                                 atNow = presentation.timelineAtNow,

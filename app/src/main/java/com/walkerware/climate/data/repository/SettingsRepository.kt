@@ -63,6 +63,7 @@ class SettingsRepository(
         const val KEY_SCREENSAVER_AUTO_ANIMATE = "screensaver_auto_animate"
         const val KEY_SCREENSAVER_DIM_SCREEN = "screensaver_dim_screen"
         const val KEY_SCREENSAVER_BRIGHTNESS = "screensaver_brightness"
+        const val KEY_SCREENSAVER_CLOCK_SCALE = "screensaver_clock_scale"
         const val KEY_WEATHER_REFRESH_MINUTES = "weather_refresh_minutes"
         const val KEY_WEATHER_EFFECTS = "weather_effects"
         const val KEY_WEATHER_HAPTICS = "weather_haptics"
@@ -335,10 +336,12 @@ class SettingsRepository(
     fun isScreensaverAutoAnimateEnabled(): Boolean = getBoolean(KEY_SCREENSAVER_AUTO_ANIMATE, false)
     fun isScreensaverDimEnabled(): Boolean = getBoolean(KEY_SCREENSAVER_DIM_SCREEN, true)
     fun getScreensaverBrightness(): Float = getInt(KEY_SCREENSAVER_BRIGHTNESS, 15).coerceIn(5, 60) / 100f
+    fun getScreensaverClockScale(): Float = getInt(KEY_SCREENSAVER_CLOCK_SCALE, 100).coerceIn(100, 300) / 100f
 
     fun setScreensaverAutoAnimateEnabled(enabled: Boolean) = putBoolean(KEY_SCREENSAVER_AUTO_ANIMATE, enabled)
     fun setScreensaverDimEnabled(enabled: Boolean) = putBoolean(KEY_SCREENSAVER_DIM_SCREEN, enabled)
     fun setScreensaverBrightness(value: Float) = putInt(KEY_SCREENSAVER_BRIGHTNESS, (value.coerceIn(0.05f, 0.6f) * 100).toInt())
+    fun setScreensaverClockScale(value: Float) = putInt(KEY_SCREENSAVER_CLOCK_SCALE, (value.coerceIn(1f, 3f) * 100).toInt())
 
     fun setAmbientForecastEnabled(enabled: Boolean) = putBoolean(KEY_AMBIENT_FORECAST, enabled)
 

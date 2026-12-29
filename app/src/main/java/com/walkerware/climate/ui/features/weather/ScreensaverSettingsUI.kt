@@ -46,6 +46,7 @@ internal fun ScreensaverSettingsUI() {
     var screensaverAutoAnimate by remember { mutableStateOf(settings.isScreensaverAutoAnimateEnabled()) }
     var screensaverDim by remember { mutableStateOf(settings.isScreensaverDimEnabled()) }
     var screensaverBrightness by remember { mutableStateOf(settings.getScreensaverBrightness()) }
+    var screensaverClockScale by remember { mutableStateOf(settings.getScreensaverClockScale()) }
 
     RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
         IconToggleItem(
@@ -114,6 +115,26 @@ internal fun ScreensaverSettingsUI() {
                 screensaverAutoAnimate = it
                 settings.setScreensaverAutoAnimateEnabled(it)
             },
+        )
+        Text(
+            stringResource(R.string.screensaver_clock_size),
+            modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+        )
+        Slider(
+            value = screensaverClockScale,
+            onValueChange = {
+                val stepped = ((it / 0.25f).roundToInt() * 0.25f).coerceIn(1f, 3f)
+                if (stepped != screensaverClockScale) HapticUtil.performSliderHaptic(view)
+                screensaverClockScale = stepped
+                settings.setScreensaverClockScale(stepped)
+            },
+            onValueChangeFinished = { HapticUtil.performLightHaptic(view) },
+            valueRange = 1f..3f,
+            steps = 7,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceBright)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
         )
         IconToggleItem(
             iconRes = R.drawable.rounded_bedtime_24,

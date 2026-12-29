@@ -2688,6 +2688,7 @@ internal fun AmbientClock(
     ambient: () -> Float,
     palette: WeatherPalette,
     modifier: Modifier,
+    clockScale: Float = 1f,
     timeMillis: Long? = null,
     showReturn: Boolean = false,
     atNow: Boolean = true,
@@ -2708,7 +2709,7 @@ internal fun AmbientClock(
     var previous by remember { mutableLongStateOf(shown) }
     val forward = shown >= previous
     SideEffect { previous = shown }
-    val clockStyle = TextStyle(fontFamily = temperatureFont(70, 200), fontSize = 40.sp)
+    val clockStyle = TextStyle(fontFamily = temperatureFont(70, 200), fontSize = 40.sp * clockScale)
     Column(
         modifier = modifier
             .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
@@ -2746,7 +2747,7 @@ internal fun AmbientClock(
             Box(Modifier.width(TIMELINE_RETURN_SIZE).align(Alignment.Bottom).padding(start = 4.dp, bottom = 8.dp)) {
                 if (!is24Hour) {
                     val meridiem = remember(shown, WeatherTime.zone) { WeatherTime.formatter("a").format(Date(shown)) }
-                    CounterText(meridiem, palette.onBase, TextStyle(fontFamily = temperatureFont(70, 200), fontSize = 16.sp), forward = forward)
+                    CounterText(meridiem, palette.onBase, TextStyle(fontFamily = temperatureFont(70, 200), fontSize = 16.sp * clockScale), forward = forward)
                 }
             }
         }
