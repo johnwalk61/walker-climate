@@ -117,7 +117,7 @@ internal fun ScreensaverSettingsUI() {
             },
         )
         Text(
-            stringResource(R.string.screensaver_clock_size),
+            stringResource(R.string.screensaver_clock_size) + " · " + (screensaverClockScale * 100).toInt() + "%",
             modifier = Modifier.padding(start = 16.dp, top = 8.dp),
         )
         Slider(
@@ -148,7 +148,7 @@ internal fun ScreensaverSettingsUI() {
         )
         if (screensaverDim) {
             Text(
-                stringResource(R.string.screensaver_brightness),
+                stringResource(R.string.screensaver_brightness) + " · " + (screensaverBrightness * 100).toInt() + "%",
                 modifier = Modifier.padding(start = 16.dp, top = 8.dp),
             )
             Slider(
