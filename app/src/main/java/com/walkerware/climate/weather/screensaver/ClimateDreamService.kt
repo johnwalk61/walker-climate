@@ -7,6 +7,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -47,11 +52,6 @@ class ClimateDreamService : DreamService(), LifecycleOwner, SavedStateRegistryOw
         isInteractive = true
         isFullscreen = true
         isScreenBright = true
-        if (SettingsRepository(this).isScreensaverDimEnabled()) {
-            val attrs = window.attributes
-            attrs.screenBrightness = SettingsRepository(this).getScreensaverBrightness().coerceIn(0.01f, 1f)
-            window.attributes = attrs
-        }
         val decor = window.decorView
         decor.setViewTreeLifecycleOwner(this)
         decor.setViewTreeSavedStateRegistryOwner(this)
@@ -87,5 +87,16 @@ private fun DreamContent(onDismiss: () -> Unit) {
         if (WeatherRepository.isStale(context)) WeatherRepository.refresh(context)
     }
     val timeline = remember { WeatherTimeline() }
-    AmbientWeatherScene(rememberWeatherPresentation(state.snapshot, timeline), settings.isAmbientForecastEnabled(), onDismiss = onDismiss, animateIntro = true, autoAnimate = settings.isScreensaverAutoAnimateEnabled())
+    Box(Modifier.fillMaxSize()) {
+        AmbientWeatherScene(rememberWeatherPresentation(state.snapshot, timeline), settings.isAmbientForecastEnabled(), onDismiss = onDismiss, animateIntro = true, autoAnimate = settings.isScreensaverAutoAnimateEnabled())
+        if (settings.isScreensaverDimEnabled()) {
+            // Dim by content (a black overlay scaled by the brightness setting):
+            // window-brightness attributes get overridden by the dream host.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = (1f - settings.getScreensaverBrightness()).coerceIn(0f, 0.95f))),
+            )
+        }
+    }
 }
