@@ -38,7 +38,9 @@ import com.walkerware.climate.ui.features.weather.AmbientWeatherScene
 import com.walkerware.climate.ui.features.weather.WeatherTimeline
 import com.walkerware.climate.ui.features.weather.rememberWeatherPresentation
 import com.walkerware.climate.ui.theme.OvercastTheme
+import com.walkerware.climate.weather.FeatureDemo
 import com.walkerware.climate.weather.WeatherRepository
+import com.walkerware.climate.weather.effects.WeatherSimulation
 import kotlin.math.abs
 import kotlin.math.log10
 
@@ -124,11 +126,17 @@ private fun DreamContent(onDismiss: () -> Unit) {
         }
     }
     val effectiveBrightness = if (autoBrightness) autoBrightnessLevel else settings.getScreensaverBrightness()
+    // Developer simulate-weather and the Feature demo showcase overlay the real snapshot.
+    val demoRevision by FeatureDemo.revision.collectAsState()
+    val preset = settings.getFeatureDemoPreset() ?: settings.getSimulatedWeather()
+    val shownSnapshot = remember(state.snapshot, preset?.id, demoRevision) {
+        state.snapshot?.let { s -> preset?.let { WeatherSimulation.apply(s, it, context) } ?: s }
+    }
     // At night or in low light the skinny ambient type vanishes, so the dream
     // swaps the clock and temperature digits to a heavy weight (see AmbientClock/Header).
-    val nightBold = lowLight || state.snapshot?.isDay == false
+    val nightBold = lowLight || shownSnapshot?.isDay == false
     Box(Modifier.fillMaxSize()) {
-        AmbientWeatherScene(rememberWeatherPresentation(state.snapshot, timeline), settings.isAmbientForecastEnabled(), onDismiss = onDismiss, animateIntro = true, autoAnimate = settings.isScreensaverAutoAnimateEnabled(), clockScale = settings.getScreensaverClockScale(), nightBold = nightBold)
+        AmbientWeatherScene(rememberWeatherPresentation(shownSnapshot, timeline), settings.isAmbientForecastEnabled(), onDismiss = onDismiss, animateIntro = true, autoAnimate = settings.isScreensaverAutoAnimateEnabled(), clockScale = settings.getScreensaverClockScale(), nightBold = nightBold)
         if (dimEnabled) {
             // Dim by content (a black overlay scaled by the brightness setting):
             // window-brightness attributes get overridden by the dream host.

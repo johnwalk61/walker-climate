@@ -131,6 +131,9 @@ object WeatherSimulation {
         preset("everything", "Everything", Clouds(1f), Rain(1f, 0.4f), Snow(1f), Hail(1f), Lightning(1f)),
     )
 
+    /** Presets cycled by the Feature demo showcase (see FeatureDemo). */
+    val demoPresets = listOf("sunny", "rain", "heavy_rain", "snow", "clear_night")
+
     fun apply(snapshot: WeatherSnapshot, preset: WeatherSimulationPreset, context: Context? = null): WeatherSnapshot =
         snapshot.copy(
             condition = conditionOf(preset.spec),

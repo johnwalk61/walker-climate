@@ -340,6 +340,14 @@
             android:name=".weather.notify.RainCheckReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name=".weather.FeatureDemoReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.walker.walkerclimate.FEATURE_DEMO_TICK" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name=".weather.screensaver.ClimateDreamService"
             android:description="@string/screensaver_description"

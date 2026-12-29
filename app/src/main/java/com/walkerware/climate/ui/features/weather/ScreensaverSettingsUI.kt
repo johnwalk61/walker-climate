@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import com.walkerware.climate.ui.core.containers.RoundedCardContainer
 import kotlin.math.roundToInt
 import com.walkerware.climate.utils.HapticUtil
+import com.walkerware.climate.weather.FeatureDemo
 import com.walkerware.climate.weather.wallpaper.ClimateWallpaperService
 
 @Composable
@@ -46,6 +47,7 @@ internal fun ScreensaverSettingsUI() {
     var screensaverAutoAnimate by remember { mutableStateOf(settings.isScreensaverAutoAnimateEnabled()) }
     var screensaverDim by remember { mutableStateOf(settings.isScreensaverDimEnabled()) }
     var screensaverAutoBrightness by remember { mutableStateOf(settings.isScreensaverAutoBrightnessEnabled()) }
+    var featureDemo by remember { mutableStateOf(settings.isFeatureDemoEnabled()) }
     var screensaverBrightness by remember { mutableStateOf(settings.getScreensaverBrightness()) }
     var screensaverClockScale by remember { mutableStateOf(settings.getScreensaverClockScale()) }
 
@@ -196,5 +198,16 @@ internal fun ScreensaverSettingsUI() {
             )
             }
         }
+        IconToggleItem(
+            iconRes = R.drawable.rounded_auto_awesome_24,
+            title = stringResource(R.string.screensaver_feature_demo),
+            description = stringResource(R.string.screensaver_feature_demo_desc),
+            isChecked = featureDemo,
+            onCheckedChange = { checked ->
+                HapticUtil.performVirtualKeyHaptic(view)
+                featureDemo = checked
+                FeatureDemo.setEnabled(context, checked)
+            },
+        )
     }
 }

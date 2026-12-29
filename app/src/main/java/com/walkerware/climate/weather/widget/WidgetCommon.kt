@@ -3,6 +3,8 @@ package com.walkerware.climate.weather.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -35,6 +37,8 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.unit.ColorProvider
 import com.walkerware.climate.R
 import com.walkerware.climate.ui.activities.MainActivity
+import com.walkerware.climate.data.repository.SettingsRepository
+import com.walkerware.climate.weather.effects.WeatherEffectLayer
 import com.walkerware.climate.weather.effects.WeatherEffectSpec
 import com.walkerware.climate.weather.icons.WeatherIconArt
 import com.walkerware.climate.weather.icons.WeatherIconPacks
@@ -119,7 +123,7 @@ internal fun WidgetSurface(
     val fadeAlpha = if (translucent) WidgetConfigStore(context).translucentAlpha(appWidgetId) else 1f
     val ambient = if (mode == WidgetBackground.AMBIENT || mode == WidgetBackground.TRANSLUCENT_AMBIENT) {
         remember(weather?.snapshot, weather?.now, weather?.timeOverride, weather?.effectSpec, size, mode, appWidgetId, fadeAlpha) {
-            WidgetAmbientRenderer.render(
+            val rendered = WidgetAmbientRenderer.render(
                 weather?.snapshot,
                 weather?.now ?: System.currentTimeMillis(),
                 weather?.timeOverride,
@@ -129,6 +133,24 @@ internal fun WidgetSurface(
                 WIDGET_CORNER.value * density,
                 density,
             ).let { it.faded(fadeAlpha) }
+            // Same stamps as the animated path, so accumulation and the demo
+            // watermark show whether or not this widget has Animate on.
+            val target = if (rendered.isMutable) rendered else rendered.copy(Bitmap.Config.ARGB_8888, true)!!
+            val stampCanvas = Canvas(target)
+            val stampW = (size.width.value * density).toInt().coerceAtLeast(1)
+            val stampH = (size.height.value * density).toInt().coerceAtLeast(1)
+            val stampSnow = weather?.effectSpec?.layers?.filterIsInstance<WeatherEffectLayer.Snow>()?.firstOrNull()
+            val stampRain = weather?.effectSpec?.layers?.filterIsInstance<WeatherEffectLayer.Rain>()?.firstOrNull()
+            val daySeed = (System.currentTimeMillis() / 86_400_000L).toInt()
+            if (stampSnow != null) {
+                AnimatedWeatherWidget.drawAccumulation(stampCanvas, stampW, stampH, density, snow = true, stampSnow.intensity, appWidgetId * 31 + daySeed)
+            } else if (stampRain != null) {
+                AnimatedWeatherWidget.drawAccumulation(stampCanvas, stampW, stampH, density, snow = false, stampRain.intensity, appWidgetId * 17 + daySeed)
+            }
+            if (SettingsRepository(context).isFeatureDemoEnabled()) {
+                AnimatedWeatherWidget.drawWatermark(stampCanvas, stampW, stampH, WIDGET_TEXT_ARGB)
+            }
+            target
         }
     } else {
         null

@@ -309,7 +309,7 @@ internal fun rememberWeatherPresentation(real: WeatherSnapshot?, timeline: Weath
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    val simulation = remember(settingsVersion) { settings.getSimulatedWeather() }
+    val simulation = remember(settingsVersion) { settings.getFeatureDemoPreset() ?: settings.getSimulatedWeather() }
     val timeOverride = remember(settingsVersion) { settings.getSimulatedTimeOfDay() }
     val tempOverride = remember(settingsVersion) { settings.getSimulatedTempC() }
     val alertOverride = remember(settingsVersion) { settings.getSimulatedAlertId() }

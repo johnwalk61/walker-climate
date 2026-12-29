@@ -24,6 +24,8 @@
     <string name="screensaver_dim_screen">Dim screen</string>
     <string name="screensaver_auto_brightness">Auto brightness</string>
     <string name="screensaver_auto_brightness_desc">Follow the light sensor: brighter in a lit room, dimmer in the dark. Overrides the brightness slider.</string>
+    <string name="screensaver_feature_demo">Feature demo</string>
+    <string name="screensaver_feature_demo_desc">Showcase mode: cycles sunny, rain, heavy rain, snow and night every minute on widgets and the screensaver until you turn it off.</string>
     <string name="screensaver_brightness">Screen brightness</string>
     <string name="screensaver_brightness_desc">Left is dimmest (5%), right is brightest (60%).</string>
     <string name="screensaver_clock_size">Clock size</string>

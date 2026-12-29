@@ -35,7 +35,7 @@ internal class WidgetWeather(
 internal suspend fun loadWidgetWeather(context: Context, location: WidgetLocation = WidgetLocation.App): WidgetWeather {
     WeatherRepository.ensureLoaded(context)
     val settings = SettingsRepository(context)
-    val simulation = settings.getSimulatedWeather()
+    val simulation = settings.getFeatureDemoPreset() ?: settings.getSimulatedWeather()
     val timeOverride = settings.getSimulatedTimeOfDay()
     val tempOverride = settings.getSimulatedTempC()
     val alertOverride = settings.getSimulatedAlertId()

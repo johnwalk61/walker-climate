@@ -10,6 +10,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
+import android.graphics.Typeface
 import android.os.Build
 import android.util.Log
 import android.util.SizeF
@@ -34,6 +35,7 @@ import androidx.core.graphics.createBitmap
 import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.color.DynamicThemeColorProviders
+import com.walkerware.climate.data.repository.SettingsRepository
 import com.walkerware.climate.weather.effects.WeatherEffectLayer
 import com.walkerware.climate.weather.effects.WeatherEffectSpec
 import com.walkerware.climate.weather.effects.drawDrop
@@ -49,11 +51,10 @@ private const val DURATION_S = 0.6f
 private const val AMBIENT_SCALE = 0.5f
 private const val BODY_DURATION_S = 1.3f
 private const val DROP_AREA_DP = 700f
+private const val SNOW_AREA_DP = 900f
 private const val DROP_VARIANTS = 4
 private const val DROP_STRENGTH = 1.7f * 1.6f
 private const val DROP_SPEED_DP = 260f
-private const val DROP_SLOW_FACTOR = 0.055f
-private const val DROP_SLOWDOWN_S = 0.5f
 
 internal enum class Entrance { RISE, POP, GROW }
 
@@ -146,8 +147,6 @@ object AnimatedWeatherWidget {
         val height = (size.height.value * density).roundToInt().coerceAtLeast(1)
         val rain = weather.effectSpec.layers.filterIsInstance<WeatherEffectLayer.Rain>().firstOrNull().takeIf { scene.effects }
         val snowLayer = weather.effectSpec.layers.filterIsInstance<WeatherEffectLayer.Snow>().firstOrNull().takeIf { scene.effects }
-        val accumulation = snowLayer?.let { accumulationBitmap(width, height, density, snow = true, it.intensity, appWidgetId * 31 + daySeed()) }
-            ?: rain?.let { accumulationBitmap(width, height, density, snow = false, it.intensity, appWidgetId * 17 + daySeed()) }
         val dropColor = if (mode.plated) DynamicThemeColorProviders.onSurface.getColor(context).toArgb() else WIDGET_TEXT_ARGB
         val fadeAlpha = if (mode == WidgetBackground.TRANSLUCENT_AMBIENT || WidgetConfigStore(context).translucentEnabled(appWidgetId)) {
             WidgetConfigStore(context).translucentAlpha(appWidgetId)
@@ -155,10 +154,20 @@ object AnimatedWeatherWidget {
             1f
         }
         val scenery = if (mode == WidgetBackground.AMBIENT || mode == WidgetBackground.TRANSLUCENT_AMBIENT) {
-            scenery(context, weather, width, height, fadeAlpha)
+            scenery(context, appWidgetId, weather, width, height, fadeAlpha)
         } else {
             null
         }
+        // Ambient modes stamp accumulation/watermark into the scenery weather layer (see scenery());
+        // plated modes draw them as separate bitmaps.
+        val accumulation = if (scenery == null) {
+            snowLayer?.let { accumulationBitmap((width / 2).coerceAtLeast(1), (height / 2).coerceAtLeast(1), density / 2f, snow = true, it.intensity, appWidgetId * 31 + daySeed()) }
+                ?: rain?.let { accumulationBitmap((width / 2).coerceAtLeast(1), (height / 2).coerceAtLeast(1), density / 2f, snow = false, it.intensity, appWidgetId * 17 + daySeed()) }
+        } else {
+            null
+        }
+        val watermark = if (scenery == null && SettingsRepository(context).isFeatureDemoEnabled()) watermarkBitmap((width / 2).coerceAtLeast(1), (height / 2).coerceAtLeast(1), dropColor) else null
+        Log.d(TAG, "doc ${width}x$height snow=${snowLayer != null} rain=${rain != null} wm=${watermark != null}")
         val writer = RcPlatformProfiles.WIDGETS_V6.create(CreationDisplayInfo(width, height, metrics.densityDpi), null)
         writer.root {
             writer.startBox(RecordingModifier().fillMaxSize())
@@ -177,12 +186,17 @@ object AnimatedWeatherWidget {
             }
             writer.rcPaint.setColor(android.graphics.Color.WHITE).commit()
             scenery?.let { writer.drawScenery(it, width.toFloat(), height.toFloat()) }
-            rain?.let { writer.drawRain(it, width.toFloat(), height.toFloat(), density, dropColor, appWidgetId) }
+            rain?.let { writer.drawRain(it, width.toFloat(), height.toFloat(), density, dropColor, appWidgetId * 31 + (System.currentTimeMillis() / 60_000L).toInt()) }
+            snowLayer?.let { writer.drawSnow(it, width.toFloat(), height.toFloat(), density, dropColor, appWidgetId * 13 + (System.currentTimeMillis() / 60_000L).toInt()) }
             accumulation?.let {
                 writer.rcPaint.setColor(android.graphics.Color.WHITE).setAlpha(1f).commit()
                 writer.drawBitmap(it, 0f, 0f, width.toFloat(), height.toFloat(), "")
             }
             scene.sprites.forEach { writer.draw(it, density) }
+            watermark?.let {
+                writer.rcPaint.setColor(android.graphics.Color.WHITE).setAlpha(1f).commit()
+                writer.drawBitmap(it, 0f, 0f, width.toFloat(), height.toFloat(), "")
+            }
             writer.endCanvas()
             scene.refresh?.let { writer.tapTarget(it, REFRESH_ID) }
             writer.endBox()
@@ -197,9 +211,9 @@ object AnimatedWeatherWidget {
         endBox()
     }
 
-    private fun scenery(context: Context, weather: WidgetWeather, width: Int, height: Int, alpha: Float = 1f): Scenery {
+    private fun scenery(context: Context, appWidgetId: Int, weather: WidgetWeather, width: Int, height: Int, alpha: Float = 1f): Scenery {
         val density = context.resources.displayMetrics.density
-        val layers = weather.effectSpec.layers.filterNot { it is WeatherEffectLayer.Rain }
+        val layers = weather.effectSpec.layers.filterNot { it is WeatherEffectLayer.Rain || it is WeatherEffectLayer.Snow }
         val (glow, others) = layers.partition { it is WeatherEffectLayer.SunGlow }
         val scaledWidth = (width * AMBIENT_SCALE).toInt().coerceAtLeast(1)
         val scaledHeight = (height * AMBIENT_SCALE).toInt().coerceAtLeast(1)
@@ -216,11 +230,29 @@ object AnimatedWeatherWidget {
             drawBody = false,
         )
         val body = WidgetAmbientRenderer.body(weather.snapshot, weather.now, scaledWidth, scaledHeight, density * AMBIENT_SCALE)
+        // Stamp accumulation and the demo watermark into the weather layer: some hosts
+        // silently skip separate full-canvas bitmap layers drawn after the scenery.
+        val stampSnow = weather.effectSpec.layers.filterIsInstance<WeatherEffectLayer.Snow>().firstOrNull()
+        val stampRain = weather.effectSpec.layers.filterIsInstance<WeatherEffectLayer.Rain>().firstOrNull()
+        val demoOn = SettingsRepository(context).isFeatureDemoEnabled()
+        var weatherBitmap = others.takeIf { it.isNotEmpty() }?.let { render(it, sky = false).faded(alpha) }
+            ?: if (stampSnow != null || stampRain != null || demoOn) createBitmap(scaledWidth, scaledHeight) else null
+        weatherBitmap?.let { bitmap ->
+            val target = if (bitmap.isMutable) bitmap else bitmap.copy(Bitmap.Config.ARGB_8888, true)!!
+            weatherBitmap = target
+            val stampCanvas = Canvas(target)
+            if (stampSnow != null) {
+                drawAccumulation(stampCanvas, scaledWidth, scaledHeight, density * AMBIENT_SCALE, snow = true, stampSnow.intensity, appWidgetId * 31 + daySeed())
+            } else if (stampRain != null) {
+                drawAccumulation(stampCanvas, scaledWidth, scaledHeight, density * AMBIENT_SCALE, snow = false, stampRain.intensity, appWidgetId * 17 + daySeed())
+            }
+            if (demoOn) drawWatermark(stampCanvas, scaledWidth, scaledHeight, WIDGET_TEXT_ARGB)
+        }
         return Scenery(
             sky = render(emptyList(), sky = true).faded(alpha),
             glow = glow.takeIf { it.isNotEmpty() }?.let { render(it, sky = false).faded(alpha) },
             body = body?.first?.faded(alpha),
-            weather = others.takeIf { it.isNotEmpty() }?.let { render(it, sky = false).faded(alpha) },
+            weather = weatherBitmap,
             bodyX = (body?.second?.x ?: 0f) / AMBIENT_SCALE,
             bodyY = (body?.second?.y ?: 0f) / AMBIENT_SCALE,
         )
@@ -279,20 +311,13 @@ object AnimatedWeatherWidget {
         val drift = rain.slant * span
         val random = Random(seed)
         rcPaint.setColor(android.graphics.Color.WHITE).setAlpha(1f).commit()
-        val travel = floatExpression(
-            Rc.Time.ANIMATION_TIME, DROP_SLOW_FACTOR, Rc.FloatExpression.MUL,
-            (1f - DROP_SLOW_FACTOR) * DROP_SLOWDOWN_S,
-            1f, 0f, Rc.Time.ANIMATION_TIME, Rc.FloatExpression.SUB, DROP_SLOWDOWN_S, Rc.FloatExpression.DIV,
-            Rc.FloatExpression.EXP, Rc.FloatExpression.SUB,
-            Rc.FloatExpression.MUL, Rc.FloatExpression.ADD,
-        )
         repeat(count) {
             val drop = drops.random(random)
             val x = random.nextFloat() * (width + drift) - drift
             val phase = random.nextFloat() * span
-            val speed = DROP_SPEED_DP * density * (0.85f + random.nextFloat() * 0.3f)
+            val speed = DROP_SPEED_DP * density * (0.85f + random.nextFloat() * 0.3f) * (0.06f + 0.08f * rain.intensity)
             val fall = floatExpression(
-                travel, speed, Rc.FloatExpression.MUL, phase, Rc.FloatExpression.ADD,
+                Rc.Time.CONTINUOUS_SEC, speed, Rc.FloatExpression.MUL, phase, Rc.FloatExpression.ADD,
                 span, Rc.FloatExpression.MOD,
             )
             save()
@@ -325,55 +350,120 @@ object AnimatedWeatherWidget {
         return tinted
     }
 
+    private fun RemoteComposeWriter.drawSnow(
+        snow: WeatherEffectLayer.Snow,
+        width: Float,
+        height: Float,
+        density: Float,
+        color: Int,
+        seed: Int,
+    ) {
+        val count = (width * height / (density * density) / SNOW_AREA_DP * snow.intensity).toInt().coerceIn(6, 48)
+        val flakes = List(4) { flakeBitmap(it / 3f, density, color) }
+        val span = height + flakes.maxOf { it.height }
+        val random = Random(seed)
+        rcPaint.setColor(android.graphics.Color.WHITE).setAlpha(1f).commit()
+        repeat(count) {
+            val flake = flakes.random(random)
+            val baseX = random.nextFloat() * width
+            val phase = random.nextFloat() * span
+            val fallSpeed = (36f + 30f * snow.intensity) * density * (0.8f + random.nextFloat() * 0.4f)
+            val fall = floatExpression(
+                Rc.Time.CONTINUOUS_SEC, fallSpeed, Rc.FloatExpression.MUL, phase, Rc.FloatExpression.ADD,
+                span, Rc.FloatExpression.MOD,
+            )
+            val sway = floatExpression(
+                Rc.Time.CONTINUOUS_SEC, 0.9f, Rc.FloatExpression.MUL, phase, Rc.FloatExpression.ADD,
+                Rc.FloatExpression.SIN, (9f * density), Rc.FloatExpression.MUL,
+            )
+            save()
+            translate(floatExpression(baseX, sway, Rc.FloatExpression.ADD), fall)
+            drawBitmap(flake, -flake.width / 2f, -flake.height.toFloat(), flake.width / 2f, 0f, "")
+            restore()
+        }
+    }
+
+    private fun flakeBitmap(variant: Float, density: Float, color: Int): Bitmap {
+        val radius = (1.6f + 2.2f * variant) * density
+        val side = ceil(radius * 2).toInt().coerceAtLeast(3) + 2
+        val alpha = 0.55f + 0.4f * variant
+        val bitmap = createBitmap(side, side)
+        CanvasDrawScope().draw(
+            Density(density),
+            LayoutDirection.Ltr,
+            ComposeCanvas(Canvas(bitmap)),
+            Size(side.toFloat(), side.toFloat()),
+        ) {
+            drawCircle(
+                color = androidx.compose.ui.graphics.Color.White.copy(alpha = alpha),
+                radius = radius,
+                center = androidx.compose.ui.geometry.Offset(side / 2f, side / 2f),
+            )
+        }
+        val tinted = createBitmap(side, side)
+        val paint = Paint().apply { colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN) }
+        Canvas(tinted).drawBitmap(bitmap, 0f, 0f, paint)
+        return tinted
+    }
+
     private fun daySeed(): Int = (System.currentTimeMillis() / 86_400_000L).toInt()
+
+    /** Faint diagonal DEMO watermark drawn over animated widgets while the Feature demo showcase is on. */
+    internal fun drawWatermark(canvas: Canvas, width: Int, height: Int, argb: Int) {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = argb
+            alpha = 110
+            typeface = Typeface.DEFAULT_BOLD
+            textAlign = Paint.Align.CENTER
+            textSize = height * 0.09f
+            letterSpacing = 0.04f
+        }
+        canvas.save()
+        canvas.rotate(-18f, width / 2f, height / 2f)
+        canvas.drawText("DEMO", width / 2f, height / 2f + paint.textSize * 0.35f, paint)
+        canvas.restore()
+    }
+
+    private fun watermarkBitmap(width: Int, height: Int, argb: Int): Bitmap {
+        val bitmap = createBitmap(width, height)
+        drawWatermark(Canvas(bitmap), width, height, argb)
+        return bitmap
+    }
 
     /** Static ground accumulation along the widget's bottom edge: a bumpy snow mound or a
      *  shallow rain puddle, scaled by the precipitation layer's intensity. Regenerated when
      *  the widget document is rebuilt (and reshaped daily via [daySeed]). */
-    private fun accumulationBitmap(width: Int, height: Int, density: Float, snow: Boolean, intensity: Float, seed: Int): Bitmap {
-        val bitmap = createBitmap(width, height)
-        val canvas = Canvas(bitmap)
+    internal fun drawAccumulation(canvas: Canvas, width: Int, height: Int, density: Float, snow: Boolean, intensity: Float, seed: Int) {
         val random = Random(seed)
         val base = (if (snow) 5f + 9f * intensity else 3f + 6f * intensity) * density
         val amp = (if (snow) 2.8f else 1.2f) * density
-        val step = 22f * density
-        val top = android.graphics.Path()
-        var x = 0f
-        var prevX = 0f
-        var prevY = height - base + (random.nextFloat() * 2f - 1f) * amp
-        top.moveTo(0f, prevY)
-        while (x < width) {
-            val nextX = minOf(x + step, width.toFloat())
-            val nextY = height - base + (random.nextFloat() * 2f - 1f) * amp
-            val midX = (prevX + nextX) / 2f
-            val midY = (prevY + nextY) / 2f
-            top.quadTo(prevX, prevY, midX, midY)
-            prevX = midX
-            prevY = midY
-            x = nextX
-        }
-        top.lineTo(width.toFloat(), prevY)
-        val mound = android.graphics.Path(top)
-        mound.lineTo(width.toFloat(), height.toFloat())
-        mound.lineTo(0f, height.toFloat())
-        mound.close()
-        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (snow) android.graphics.Color.argb(235, 240, 246, 255) else android.graphics.Color.argb(150, 58, 90, 120)
-        }
-        canvas.drawPath(mound, fill)
-        canvas.save()
-        canvas.clipPath(mound)
         if (snow) {
+            val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.argb(235, 240, 246, 255) }
+            // Base slab plus a row of overlapping bumps along the top edge.
+            canvas.drawRect(0f, height - base * 0.9f, width.toFloat(), height.toFloat(), fill)
+            var cx = 0f
+            while (cx < width) {
+                val r = (9f + random.nextFloat() * 6f) * density
+                val cy = height - base + (random.nextFloat() * 2f - 1f) * amp
+                canvas.drawCircle(cx, cy, r, fill)
+                cx += r * 0.9f
+            }
             val shade = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = android.graphics.LinearGradient(
-                    0f, height - base * 2f, 0f, height.toFloat(),
+                    0f, height - base, 0f, height.toFloat(),
                     android.graphics.Color.argb(0, 150, 175, 220),
                     android.graphics.Color.argb(70, 150, 175, 220),
                     android.graphics.Shader.TileMode.CLAMP,
                 )
             }
-            canvas.drawRect(0f, height - base * 2f, width.toFloat(), height.toFloat(), shade)
+            canvas.drawRect(0f, height - base, width.toFloat(), height.toFloat(), shade)
         } else {
+            val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.argb(150, 58, 90, 120) }
+            canvas.drawRect(0f, height - base, width.toFloat(), height.toFloat(), fill)
+            val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.argb(190, 170, 205, 240)
+            }
+            canvas.drawRect(0f, height - base, width.toFloat(), height - base + 1.5f * density, edge)
             val dark = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.argb(55, 18, 32, 52) }
             repeat(5) {
                 val cx = random.nextFloat() * width
@@ -383,13 +473,11 @@ object AnimatedWeatherWidget {
                 canvas.drawOval(cx - rx, cy - ry, cx + rx, cy + ry, dark)
             }
         }
-        canvas.restore()
-        val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = (if (snow) 1.2f else 1.5f) * density
-            color = if (snow) android.graphics.Color.argb(255, 255, 255, 255) else android.graphics.Color.argb(190, 170, 205, 240)
-        }
-        canvas.drawPath(top, edge)
+    }
+
+    private fun accumulationBitmap(width: Int, height: Int, density: Float, snow: Boolean, intensity: Float, seed: Int): Bitmap {
+        val bitmap = createBitmap(width, height)
+        drawAccumulation(Canvas(bitmap), width, height, density, snow, intensity, seed)
         return bitmap
     }
 

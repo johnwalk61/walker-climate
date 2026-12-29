@@ -21,6 +21,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.walkerware.climate.R
 import com.walkerware.climate.data.repository.SettingsRepository
@@ -28,6 +30,7 @@ import com.walkerware.climate.supporter.SupporterSection
 import com.walkerware.climate.ui.components.UpdateCard
 import com.walkerware.climate.ui.components.SettingsScaffold
 import com.walkerware.climate.ui.components.dialogs.AboutSection
+import com.walkerware.climate.ui.core.cards.IconToggleItem
 import com.walkerware.climate.ui.core.containers.RoundedCardContainer
 import com.walkerware.climate.ui.features.weather.BackupSettingsItems
 import com.walkerware.climate.ui.features.weather.SettingsPage
@@ -35,6 +38,8 @@ import com.walkerware.climate.ui.features.weather.SettingsPageList
 import com.walkerware.climate.ui.features.weather.SettingsSearchField
 import com.walkerware.climate.ui.features.weather.ShizukuGrantCard
 import com.walkerware.climate.ui.features.weather.SettingsPageScreen
+import com.walkerware.climate.utils.HapticUtil
+import com.walkerware.climate.weather.FeatureDemo
 
 class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -78,6 +83,8 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPage: (SettingsPage) -> Unit) {
     val context = LocalContext.current
     val settings = remember { SettingsRepository(context) }
     var developerMode by remember { mutableStateOf(settings.isDeveloperModeEnabled()) }
+    var featureDemo by remember { mutableStateOf(settings.isFeatureDemoEnabled()) }
+    val view = LocalView.current
     val scrollState = rememberScrollState()
 
     SettingsScaffold(title = R.string.settings_activity_label, onBack = onBack, scrollState = scrollState) {
@@ -85,6 +92,19 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPage: (SettingsPage) -> Unit) {
         ShizukuGrantCard(itemModifier)
         SupporterSection(itemModifier)
         UpdateCard(itemModifier)
+        RoundedCardContainer(modifier = itemModifier) {
+            IconToggleItem(
+                iconRes = R.drawable.rounded_auto_awesome_24,
+                title = stringResource(R.string.screensaver_feature_demo),
+                description = stringResource(R.string.screensaver_feature_demo_desc),
+                isChecked = featureDemo,
+                onCheckedChange = { checked ->
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    featureDemo = checked
+                    FeatureDemo.setEnabled(context, checked)
+                },
+            )
+        }
         RoundedCardContainer(modifier = itemModifier) {
             BackupSettingsItems()
         }

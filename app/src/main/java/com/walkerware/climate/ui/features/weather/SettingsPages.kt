@@ -122,6 +122,7 @@ private val SETTINGS_SEARCH_ITEMS = listOf(
     SettingsSearchEntry(R.string.screensaver_auto_animate, SettingsPage.SCREENSAVER),
     SettingsSearchEntry(R.string.screensaver_dim_screen, SettingsPage.SCREENSAVER, "dim brightness dark night"),
     SettingsSearchEntry(R.string.screensaver_auto_brightness, SettingsPage.SCREENSAVER, "light sensor lux ambient room bright dark automatic"),
+    SettingsSearchEntry(R.string.screensaver_feature_demo, SettingsPage.SCREENSAVER, "demo showcase cycle sunny rain snow night preview test"),
     SettingsSearchEntry(R.string.screensaver_brightness, SettingsPage.SCREENSAVER, "dim slider percent"),
     SettingsSearchEntry(R.string.screensaver_clock_size, SettingsPage.SCREENSAVER, "time font big bigger clock text size"),
     SettingsSearchEntry(R.string.screensaver_show_forecast, SettingsPage.SCREENSAVER),
