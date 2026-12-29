@@ -1,8 +1,16 @@
 package com.walkerware.climate.weather.screensaver
 
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.service.dreams.DreamService
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -30,6 +38,8 @@ import com.walkerware.climate.ui.features.weather.WeatherTimeline
 import com.walkerware.climate.ui.features.weather.rememberWeatherPresentation
 import com.walkerware.climate.ui.theme.OvercastTheme
 import com.walkerware.climate.weather.WeatherRepository
+import kotlin.math.abs
+import kotlin.math.log10
 
 class ClimateDreamService : DreamService(), LifecycleOwner, SavedStateRegistryOwner, ViewModelStoreOwner {
     private val lifecycleRegistry = LifecycleRegistry(this)
@@ -87,16 +97,59 @@ private fun DreamContent(onDismiss: () -> Unit) {
         if (WeatherRepository.isStale(context)) WeatherRepository.refresh(context)
     }
     val timeline = remember { WeatherTimeline() }
+    val dimEnabled = settings.isScreensaverDimEnabled()
+    val autoBrightness = dimEnabled && settings.isScreensaverAutoBrightnessEnabled()
+    var autoBrightnessLevel by remember { mutableFloatStateOf(settings.getScreensaverBrightness()) }
+    if (autoBrightness) {
+        DisposableEffect(context) {
+            val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+            val lightSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_LIGHT)
+            var smoothedLux = -1f
+            val listener = object : SensorEventListener {
+                override fun onSensorChanged(event: SensorEvent) {
+                    val lux = event.values.firstOrNull() ?: return
+                    smoothedLux = if (smoothedLux < 0f) lux else smoothedLux + 0.15f * (lux - smoothedLux)
+                    val level = brightnessForLux(smoothedLux)
+                    if (abs(level - autoBrightnessLevel) >= 0.01f) autoBrightnessLevel = level
+                }
+                override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+            }
+            if (sensorManager != null && lightSensor != null) {
+                sensorManager.registerListener(listener, lightSensor, SensorManager.SENSOR_DELAY_NORMAL)
+            }
+            onDispose { sensorManager?.unregisterListener(listener) }
+        }
+    }
+    val effectiveBrightness = if (autoBrightness) autoBrightnessLevel else settings.getScreensaverBrightness()
     Box(Modifier.fillMaxSize()) {
         AmbientWeatherScene(rememberWeatherPresentation(state.snapshot, timeline), settings.isAmbientForecastEnabled(), onDismiss = onDismiss, animateIntro = true, autoAnimate = settings.isScreensaverAutoAnimateEnabled(), clockScale = settings.getScreensaverClockScale())
-        if (settings.isScreensaverDimEnabled()) {
+        if (dimEnabled) {
             // Dim by content (a black overlay scaled by the brightness setting):
             // window-brightness attributes get overridden by the dream host.
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = (1f - settings.getScreensaverBrightness()).coerceIn(0f, 0.95f))),
+                    .background(Color.Black.copy(alpha = (1f - effectiveBrightness).coerceIn(0f, 0.95f))),
             )
         }
     }
+}
+
+private val LUX_POINTS = floatArrayOf(0f, 10f, 50f, 200f, 1000f, 5000f, 20000f)
+private val BRIGHTNESS_POINTS = floatArrayOf(0.05f, 0.07f, 0.12f, 0.20f, 0.35f, 0.50f, 0.60f)
+
+/** Maps ambient light (lux) to a screensaver brightness in the slider's 5-60% range,
+ *  interpolating in log space so dark rooms sit near the bottom and daylight caps at the top. */
+internal fun brightnessForLux(lux: Float): Float {
+    val x = log10((lux.coerceAtLeast(0f) + 1f).toDouble())
+    if (x <= 0.0) return BRIGHTNESS_POINTS.first()
+    for (i in 0 until LUX_POINTS.lastIndex) {
+        val x1 = log10((LUX_POINTS[i + 1] + 1f).toDouble())
+        if (x <= x1) {
+            val x0 = log10((LUX_POINTS[i] + 1f).toDouble())
+            val t = ((x - x0) / (x1 - x0)).toFloat()
+            return BRIGHTNESS_POINTS[i] + t * (BRIGHTNESS_POINTS[i + 1] - BRIGHTNESS_POINTS[i])
+        }
+    }
+    return BRIGHTNESS_POINTS.last()
 }

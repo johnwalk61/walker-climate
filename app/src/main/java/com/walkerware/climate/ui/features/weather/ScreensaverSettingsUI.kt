@@ -45,6 +45,7 @@ internal fun ScreensaverSettingsUI() {
     var ambientTimeline by remember { mutableStateOf(settings.isAmbientTimelineEnabled()) }
     var screensaverAutoAnimate by remember { mutableStateOf(settings.isScreensaverAutoAnimateEnabled()) }
     var screensaverDim by remember { mutableStateOf(settings.isScreensaverDimEnabled()) }
+    var screensaverAutoBrightness by remember { mutableStateOf(settings.isScreensaverAutoBrightnessEnabled()) }
     var screensaverBrightness by remember { mutableStateOf(settings.getScreensaverBrightness()) }
     var screensaverClockScale by remember { mutableStateOf(settings.getScreensaverClockScale()) }
 
@@ -147,6 +148,18 @@ internal fun ScreensaverSettingsUI() {
             },
         )
         if (screensaverDim) {
+            IconToggleItem(
+                iconRes = R.drawable.rounded_wb_sunny_24,
+                title = stringResource(R.string.screensaver_auto_brightness),
+                description = stringResource(R.string.screensaver_auto_brightness_desc),
+                isChecked = screensaverAutoBrightness,
+                onCheckedChange = { checked ->
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    screensaverAutoBrightness = checked
+                    settings.setScreensaverAutoBrightnessEnabled(checked)
+                },
+            )
+            if (!screensaverAutoBrightness) {
             Text(
                 stringResource(R.string.screensaver_brightness) + " · " + (screensaverBrightness * 100).toInt() + "%",
                 modifier = Modifier.padding(start = 16.dp, top = 8.dp),
@@ -167,6 +180,7 @@ internal fun ScreensaverSettingsUI() {
                     .background(MaterialTheme.colorScheme.surfaceBright)
                     .padding(horizontal = 20.dp, vertical = 12.dp),
             )
+            }
         }
     }
 }

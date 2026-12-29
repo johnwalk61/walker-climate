@@ -22,6 +22,8 @@
     <string name="timeline_mode">Timeline mode</string>
     <string name="screensaver_auto_animate">Auto scrub screensaver</string>
     <string name="screensaver_dim_screen">Dim screen</string>
+    <string name="screensaver_auto_brightness">Auto brightness</string>
+    <string name="screensaver_auto_brightness_desc">Follow the light sensor: brighter in a lit room, dimmer in the dark. Overrides the brightness slider.</string>
     <string name="screensaver_brightness">Screen brightness</string>
     <string name="screensaver_clock_size">Clock size</string>
     <string name="timeline_now">Now</string>
