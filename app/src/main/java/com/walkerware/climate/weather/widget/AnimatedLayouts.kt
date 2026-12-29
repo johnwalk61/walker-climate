@@ -387,7 +387,7 @@ private class SpriteBuilder(
         val stripHeight = if (data.forecast.isNotEmpty()) desiredStrip.coerceAtMost(maxStrip) else 0.dp
         val showStrip = stripHeight >= 60.dp
         val effectiveStrip = if (showStrip) stripHeight else 0.dp
-        val stripGap = if (showStrip) padding * 0.5f else 0.dp
+        val stripGap = if (showStrip) padding * 0.25f else 0.dp
         val heroHeight = size.height - padding * 2 - effectiveStrip - stripGap
         val zone = ZoneId.systemDefault()
         val nowInstant = Instant.ofEpochMilli(nowMillis).atZone(zone)
@@ -397,22 +397,25 @@ private class SpriteBuilder(
         val heroPx = px(heroHeight)
         val leftColW = innerPx * 0.44f
         val rightColW = innerPx * 0.44f
-        val timeText = digits(timeLabel, leftColW, px(heroHeight * 0.42f), widthAxis = 52, weightAxis = 1)
+        val timeText = digits(timeLabel, leftColW, px(heroHeight * 0.70f), widthAxis = 52, weightAxis = 1)
         val date = text(dateLabel, 11f * fontScale, leftColW)
         val leftEdge = left + px(8.dp)
-        var leftY = top + (heroPx - timeText.height - date.height - 4f * density) / 2f
+        var leftY = top + (heroPx - timeText.height - date.height - 4f * density) * 0.06f
         add(timeText, leftEdge, leftY, 0f)
         leftY += timeText.height + 4f * density
         add(date, leftEdge, leftY, 0.05f)
-        val temp = digits(data.temperature, rightColW, px(heroHeight * 0.42f), widthAxis = 52, weightAxis = 1)
-        val iconBmp = icon(data.icon, px((heroHeight * 0.30f).coerceIn(24.dp, 44.dp)).toInt().coerceAtLeast(1))
+        val temp = digits(data.temperature, rightColW, px(heroHeight * 0.70f), widthAxis = 52, weightAxis = 1)
+        val iconBmp = icon(data.icon, px((heroHeight * 0.60f).coerceIn(36.dp, 72.dp)).toInt().coerceAtLeast(1))
         val subtitle = text(data.subtitle, 12f * fontScale, rightColW)
         val rightEdge = left + innerPx - px(8.dp)
-        var rightY = top + (heroPx - temp.height - iconBmp.height - subtitle.height - 10f * density) / 2f
-        add(temp, rightEdge - temp.width, rightY, 0.1f)
-        rightY += temp.height + 5f * density
-        add(iconBmp, rightEdge - iconBmp.width, rightY, 0.15f, Entrance.POP)
-        rightY += iconBmp.height + 5f * density
+        val gap = 6f * density
+        val rowW = iconBmp.width + gap + temp.width
+        val rowH = maxOf(iconBmp.height, temp.height)
+        var rightY = top + (heroPx - rowH - subtitle.height - 5f * density) * 0.06f
+        val iconX = rightEdge - rowW
+        add(iconBmp, iconX, rightY + (rowH - iconBmp.height) / 2f, 0.15f, Entrance.POP)
+        add(temp, iconX + iconBmp.width + gap, rightY + (rowH - temp.height) / 2f, 0.1f)
+        rightY += rowH + 5f * density
         add(subtitle, rightEdge - subtitle.width, rightY, 0.25f)
         if (showStrip) forecast(data.forecast, top + heroPx + px(stripGap), stripHeight, 0.35f)
     }

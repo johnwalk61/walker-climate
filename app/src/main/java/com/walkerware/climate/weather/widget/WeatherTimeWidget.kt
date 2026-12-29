@@ -109,7 +109,7 @@ private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast) {
     val stripHeight = if (data.forecast.isNotEmpty()) desiredStrip.coerceAtMost(maxStrip) else 0.dp
     val showStrip = stripHeight >= 60.dp
     val effectiveStrip = if (showStrip) stripHeight else 0.dp
-    val stripGap = if (showStrip) padding * 0.5f else 0.dp
+    val stripGap = if (showStrip) padding * 0.25f else 0.dp
     val heroHeight = size.height - padding * 2 - effectiveStrip - stripGap
     val imageHeight = (heroHeight - if (wide) 40.dp else 48.dp).coerceAtLeast(24.dp)
 
@@ -124,7 +124,7 @@ private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast) {
     }
 
     val tempMaxW = (size.width.value * 0.40f * density).toInt().coerceAtLeast(1)
-    val tempMaxH = (heroHeight.value * 0.42f * density).toInt().coerceAtLeast(1)
+    val tempMaxH = (heroHeight.value * 0.70f * density).toInt().coerceAtLeast(1)
     val tempBitmap = remember(data.temperature, tempMaxW, tempMaxH, shadow, SystemFontState.enabled) {
         WidgetTemperatureRenderer.render(context, data.temperature, tempMaxW, tempMaxH, WIDGET_TEXT_ARGB, shadow = shadow, widthAxis = 52, weightAxis = 1)
     }
@@ -134,7 +134,7 @@ private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast) {
         WidgetTemperatureRenderer.render(context, timeLabel, timeMaxW, tempMaxH, WIDGET_TEXT_ARGB, shadow = shadow, widthAxis = 52, weightAxis = 1)
     }
     val timeHeightDp = (timeBitmap.height / density).dp
-    val iconSize = (heroHeight * 0.30f).coerceIn(24.dp, 44.dp)
+    val iconSize = (heroHeight * 0.60f).coerceIn(36.dp, 72.dp)
 
     WidgetSurface(mode, current) {
         Column(
@@ -143,7 +143,7 @@ private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast) {
         ) {
             Row(
                 modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.Top,
             ) {
                 Column(
                     modifier = GlanceModifier.defaultWeight(),
@@ -168,22 +168,25 @@ private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast) {
                     modifier = GlanceModifier.defaultWeight(),
                     horizontalAlignment = Alignment.End,
                 ) {
-                    Image(
-                        provider = ImageProvider(tempBitmap),
-                        contentDescription = data.temperature,
-                        contentScale = ContentScale.Fit,
-                        colorFilter = widgetTextTint(mode),
-                        modifier = GlanceModifier.size(
-                            (tempBitmap.width / density).dp,
-                            tempHeightDp,
-                        ),
-                    )
-                    Image(
-                        provider = data.icon.imageProvider(iconSize),
-                        contentDescription = null,
-                        colorFilter = if (data.icon.tintable) ColorFilter.tint(textColor) else null,
-                        modifier = GlanceModifier.size(iconSize),
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Image(
+                            provider = data.icon.imageProvider(iconSize),
+                            contentDescription = null,
+                            colorFilter = if (data.icon.tintable) ColorFilter.tint(textColor) else null,
+                            modifier = GlanceModifier.size(iconSize),
+                        )
+                        Spacer(GlanceModifier.width(6.dp))
+                        Image(
+                            provider = ImageProvider(tempBitmap),
+                            contentDescription = data.temperature,
+                            contentScale = ContentScale.Fit,
+                            colorFilter = widgetTextTint(mode),
+                            modifier = GlanceModifier.size(
+                                (tempBitmap.width / density).dp,
+                                tempHeightDp,
+                            ),
+                        )
+                    }
                     Text(
                         text = data.subtitle,
                         style = TextStyle(color = textColor, fontSize = 12.sp),

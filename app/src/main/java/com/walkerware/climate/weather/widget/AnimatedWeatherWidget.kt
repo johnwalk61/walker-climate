@@ -52,6 +52,8 @@ private const val AMBIENT_SCALE = 0.5f
 private const val BODY_DURATION_S = 1.3f
 private const val DROP_AREA_DP = 700f
 private const val SNOW_AREA_DP = 900f
+private const val DROP_SLOW_FACTOR = 0.055f
+private const val DROP_SLOWDOWN_S = 0.5f
 private const val DROP_VARIANTS = 4
 private const val DROP_STRENGTH = 1.7f * 1.6f
 private const val DROP_SPEED_DP = 260f
@@ -311,13 +313,20 @@ object AnimatedWeatherWidget {
         val drift = rain.slant * span
         val random = Random(seed)
         rcPaint.setColor(android.graphics.Color.WHITE).setAlpha(1f).commit()
+        val travel = floatExpression(
+            Rc.Time.ANIMATION_TIME, DROP_SLOW_FACTOR, Rc.FloatExpression.MUL,
+            (1f - DROP_SLOW_FACTOR) * DROP_SLOWDOWN_S,
+            1f, 0f, Rc.Time.ANIMATION_TIME, Rc.FloatExpression.SUB, DROP_SLOWDOWN_S, Rc.FloatExpression.DIV,
+            Rc.FloatExpression.EXP, Rc.FloatExpression.SUB,
+            Rc.FloatExpression.MUL, Rc.FloatExpression.ADD,
+        )
         repeat(count) {
             val drop = drops.random(random)
             val x = random.nextFloat() * (width + drift) - drift
             val phase = random.nextFloat() * span
-            val speed = DROP_SPEED_DP * density * (0.85f + random.nextFloat() * 0.3f) * (0.06f + 0.08f * rain.intensity)
+            val speed = DROP_SPEED_DP * density * (0.85f + random.nextFloat() * 0.3f)
             val fall = floatExpression(
-                Rc.Time.CONTINUOUS_SEC, speed, Rc.FloatExpression.MUL, phase, Rc.FloatExpression.ADD,
+                travel, speed, Rc.FloatExpression.MUL, phase, Rc.FloatExpression.ADD,
                 span, Rc.FloatExpression.MOD,
             )
             save()
@@ -369,11 +378,11 @@ object AnimatedWeatherWidget {
             val phase = random.nextFloat() * span
             val fallSpeed = (36f + 30f * snow.intensity) * density * (0.8f + random.nextFloat() * 0.4f)
             val fall = floatExpression(
-                Rc.Time.CONTINUOUS_SEC, fallSpeed, Rc.FloatExpression.MUL, phase, Rc.FloatExpression.ADD,
+                Rc.Time.ANIMATION_TIME, fallSpeed, Rc.FloatExpression.MUL, phase, Rc.FloatExpression.ADD,
                 span, Rc.FloatExpression.MOD,
             )
             val sway = floatExpression(
-                Rc.Time.CONTINUOUS_SEC, 0.9f, Rc.FloatExpression.MUL, phase, Rc.FloatExpression.ADD,
+                Rc.Time.ANIMATION_TIME, 0.9f, Rc.FloatExpression.MUL, phase, Rc.FloatExpression.ADD,
                 Rc.FloatExpression.SIN, (9f * density), Rc.FloatExpression.MUL,
             )
             save()
@@ -416,7 +425,7 @@ object AnimatedWeatherWidget {
             typeface = Typeface.DEFAULT_BOLD
             textAlign = Paint.Align.CENTER
             textSize = height * 0.09f
-            letterSpacing = 0.04f
+            letterSpacing = 0f
         }
         canvas.save()
         canvas.rotate(-18f, width / 2f, height / 2f)
