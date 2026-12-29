@@ -107,7 +107,7 @@
         </receiver>
 
         <receiver
-            android:name=".weather.widget.WeatherTimeWidgetReceiver"
+            android:name=".weather.widget.WeatherTimeHourlyWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_time_label">
             <intent-filter>
@@ -115,11 +115,11 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/weather_time_widget_info" />
+                android:resource="@xml/time_hourly_widget_info" />
         </receiver>
 
         <receiver
-            android:name=".weather.widget.WeatherTimeDailyWidgetReceiver"
+            android:name=".weather.widget.WeatherTimeDailyForecastWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_time_daily_label">
             <intent-filter>
@@ -127,7 +127,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/weather_time_daily_widget_info" />
+                android:resource="@xml/time_daily_widget_info" />
         </receiver>
 
         <receiver

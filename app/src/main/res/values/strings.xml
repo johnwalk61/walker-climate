@@ -175,7 +175,7 @@
     <string name="weather_icon_style_phosphor" translatable="false">Phosphor</string>
     <string name="weather_icon_style_tabler" translatable="false">Tabler</string>
     <string name="widget_weather_description">Temperature and conditions, with no background</string>
-    <string name="widget_weather_label" translatable="false">Climate</string>
+    <string name="widget_weather_label" translatable="false">Weather</string>
     <string name="update_check_title">Check for updates</string>
     <string name="update_check_idle">Check for the latest version</string>
     <string name="update_checking">Checking…</string>
@@ -185,26 +185,26 @@
     <string name="update_later">Later</string>
     <string name="update_downloading">Downloading… %1$d%%</string>
     <string name="update_install_permission">Allow installs from Climate in system settings, then tap Update again.</string>
-    <string name="widget_time_label" translatable="false">Climate + time hourly</string>
+    <string name="widget_time_label" translatable="false">Time hourly</string>
     <string name="widget_time_description">Clock and date with temperature and hourly forecast</string>
-    <string name="widget_time_daily_label" translatable="false">Climate + time daily</string>
+    <string name="widget_time_daily_label" translatable="false">Time daily</string>
     <string name="widget_time_daily_description">Clock and date with temperature and daily forecast</string>
-    <string name="widget_hourly_label">Climate hourly</string>
+    <string name="widget_hourly_label">Hourly forecast</string>
     <string name="widget_hourly_description">Hourly forecast that shows more hours as you widen it</string>
     <string name="widget_hourly_now">Now</string>
-    <string name="widget_daily_label">Climate daily</string>
+    <string name="widget_daily_label">Daily forecast</string>
     <string name="widget_daily_description">Daily forecast that shows more days as you widen it</string>
-    <string name="widget_card_label">Climate card</string>
+    <string name="widget_card_label">Card</string>
     <string name="widget_card_description">Current weather with an hourly forecast</string>
-    <string name="widget_pill_label">Climate pill</string>
+    <string name="widget_pill_label">Pill</string>
     <string name="widget_pill_description">Temperature and conditions in a compact shape</string>
-    <string name="widget_weather_label_legacy" translatable="false">Climate (existing)</string>
-    <string name="widget_hourly_label_legacy" translatable="false">Climate hourly (existing)</string>
-    <string name="widget_daily_label_legacy" translatable="false">Climate daily (existing)</string>
-    <string name="widget_card_label_legacy" translatable="false">Climate card (existing)</string>
-    <string name="widget_pill_label_legacy" translatable="false">Climate pill (existing)</string>
-    <string name="widget_nowcast_label_legacy" translatable="false">Climate rain (existing)</string>
-    <string name="widget_aqi_label_legacy" translatable="false">Climate air quality (existing)</string>
+    <string name="widget_weather_label_legacy" translatable="false">Weather (existing)</string>
+    <string name="widget_hourly_label_legacy" translatable="false">Hourly forecast (existing)</string>
+    <string name="widget_daily_label_legacy" translatable="false">Daily forecast (existing)</string>
+    <string name="widget_card_label_legacy" translatable="false">Card (existing)</string>
+    <string name="widget_pill_label_legacy" translatable="false">Pill (existing)</string>
+    <string name="widget_nowcast_label_legacy" translatable="false">Rain (existing)</string>
+    <string name="widget_aqi_label_legacy" translatable="false">Air quality (existing)</string>
     <string name="widget_config_location">Location</string>
     <string name="widget_location_app">Same as app</string>
     <string name="widget_config_section_theme">Theme</string>
@@ -568,9 +568,9 @@
     <string name="onboarding_perm_notifications_title">Notifications</string>
     <string name="onboarding_perm_notifications_usage">Optional. For a morning summary and a heads-up before rain.</string>
     <string name="nowcast_none">No rain expected in the next 2 hours</string>
-    <string name="widget_nowcast_label">Climate rain</string>
+    <string name="widget_nowcast_label">Rain</string>
     <string name="widget_nowcast_description">Rain in the next 2 hours</string>
-    <string name="widget_aqi_label">Climate air quality</string>
+    <string name="widget_aqi_label">Air quality</string>
     <string name="widget_aqi_description">Current air quality index</string>
     <string name="day_trend_title">History and upcoming</string>
     <string name="day_trend_upcoming">Upcoming</string>

@@ -36,8 +36,8 @@ internal enum class AnimatedKind(private val receiver: Class<*>, val defaultBack
     PILL(PillWidgetReceiver::class.java),
     NOWCAST(NowcastWidgetReceiver::class.java),
     AQI(AqiWidgetReceiver::class.java),
-    TIME(WeatherTimeWidgetReceiver::class.java),
-    TIME_DAILY(WeatherTimeDailyWidgetReceiver::class.java),
+    TIME(WeatherTimeHourlyWidgetReceiver::class.java),
+    TIME_DAILY(WeatherTimeDailyForecastWidgetReceiver::class.java),
     ;
 
     companion object {
@@ -397,13 +397,23 @@ private class SpriteBuilder(
         val heroPx = px(heroHeight)
         val leftColW = innerPx * 0.44f
         val rightColW = innerPx * 0.44f
-        val timeText = text(timeLabel, (if (wide) 30f else 21f) * fontScale, leftColW)
+        val timeText = digits(timeLabel, leftColW, px(heroHeight * 0.42f), widthAxis = 52, weightAxis = 1)
         val date = text(dateLabel, 11f * fontScale, leftColW)
-        column(listOf(timeText, date), left + innerPx * 0.25f, top, heroPx, 4f * density, 0f)
-        val temp = digits(data.temperature, rightColW, px(heroHeight * 0.42f), widthAxis = 60, weightAxis = 300)
+        val leftEdge = left + px(8.dp)
+        var leftY = top + (heroPx - timeText.height - date.height - 4f * density) / 2f
+        add(timeText, leftEdge, leftY, 0f)
+        leftY += timeText.height + 4f * density
+        add(date, leftEdge, leftY, 0.05f)
+        val temp = digits(data.temperature, rightColW, px(heroHeight * 0.42f), widthAxis = 52, weightAxis = 1)
         val iconBmp = icon(data.icon, px((heroHeight * 0.30f).coerceIn(24.dp, 44.dp)).toInt().coerceAtLeast(1))
         val subtitle = text(data.subtitle, 12f * fontScale, rightColW)
-        column(listOf(temp, iconBmp, subtitle), left + innerPx * 0.75f, top, heroPx, 5f * density, 0.15f)
+        val rightEdge = left + innerPx - px(8.dp)
+        var rightY = top + (heroPx - temp.height - iconBmp.height - subtitle.height - 10f * density) / 2f
+        add(temp, rightEdge - temp.width, rightY, 0.1f)
+        rightY += temp.height + 5f * density
+        add(iconBmp, rightEdge - iconBmp.width, rightY, 0.15f, Entrance.POP)
+        rightY += iconBmp.height + 5f * density
+        add(subtitle, rightEdge - subtitle.width, rightY, 0.25f)
         if (showStrip) forecast(data.forecast, top + heroPx + px(stripGap), stripHeight, 0.35f)
     }
 

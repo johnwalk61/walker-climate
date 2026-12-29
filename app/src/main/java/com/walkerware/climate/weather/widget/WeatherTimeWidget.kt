@@ -67,8 +67,8 @@ class WeatherTimeWidget(
     )
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        if (!id.isHostedBy(context, WeatherTimeWidgetReceiver::class.java) &&
-            !id.isHostedBy(context, WeatherTimeDailyWidgetReceiver::class.java)
+        if (!id.isHostedBy(context, WeatherTimeHourlyWidgetReceiver::class.java) &&
+            !id.isHostedBy(context, WeatherTimeDailyForecastWidgetReceiver::class.java)
         ) return
         WidgetHub.ensureLoaded(context, id)
         provideContent {
@@ -123,99 +123,51 @@ private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast) {
         nowInstant.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()))
     }
 
-    val tempMaxW = (size.width.value * 0.43f * density).toInt().coerceAtLeast(1)
-    val tempMaxH = (imageHeight.value * density).toInt().coerceAtLeast(1)
+    val tempMaxW = (size.width.value * 0.40f * density).toInt().coerceAtLeast(1)
+    val tempMaxH = (heroHeight.value * 0.42f * density).toInt().coerceAtLeast(1)
     val tempBitmap = remember(data.temperature, tempMaxW, tempMaxH, shadow, SystemFontState.enabled) {
-        WidgetTemperatureRenderer.render(context, data.temperature, tempMaxW, tempMaxH, WIDGET_TEXT_ARGB, shadow = shadow)
-    }
-    val timeMaxW = (size.width.value * 0.40f * density).toInt().coerceAtLeast(1)
-    val timeBitmap = remember(timeLabel, timeMaxW, tempMaxH, shadow, SystemFontState.enabled) {
-        WidgetTemperatureRenderer.render(context, timeLabel, timeMaxW, tempMaxH, WIDGET_TEXT_ARGB, shadow = shadow)
+        WidgetTemperatureRenderer.render(context, data.temperature, tempMaxW, tempMaxH, WIDGET_TEXT_ARGB, shadow = shadow, widthAxis = 52, weightAxis = 1)
     }
     val tempHeightDp = (tempBitmap.height / density).dp
+    val timeMaxW = (size.width.value * 0.40f * density).toInt().coerceAtLeast(1)
+    val timeBitmap = remember(timeLabel, timeMaxW, tempMaxH, shadow, SystemFontState.enabled) {
+        WidgetTemperatureRenderer.render(context, timeLabel, timeMaxW, tempMaxH, WIDGET_TEXT_ARGB, shadow = shadow, widthAxis = 52, weightAxis = 1)
+    }
     val timeHeightDp = (timeBitmap.height / density).dp
-    val iconSize = minOf(if (wide) 63.dp else 57.dp, imageHeight)
+    val iconSize = (heroHeight * 0.30f).coerceIn(24.dp, 44.dp)
 
     WidgetSurface(mode, current) {
         Column(
             modifier = GlanceModifier.fillMaxSize().padding(padding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (wide) {
-                Row(
-                    modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+            Row(
+                modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = GlanceModifier.defaultWeight(),
+                    horizontalAlignment = Alignment.Start,
                 ) {
-                    Column(horizontalAlignment = Alignment.Start) {
-                        Image(
-                            provider = ImageProvider(timeBitmap),
-                            contentDescription = timeLabel,
-                            contentScale = ContentScale.Fit,
-                            colorFilter = widgetTextTint(mode),
-                            modifier = GlanceModifier.size(
-                                (timeBitmap.width / density).dp,
-                                timeHeightDp,
-                            ),
-                        )
-                        Text(
-                            text = dateLabel,
-                            style = TextStyle(color = textColor, fontSize = 11.sp),
-                        )
-                    }
-                    Spacer(GlanceModifier.defaultWeight())
-                    Column(horizontalAlignment = Alignment.End) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Image(
-                                provider = data.icon.imageProvider(iconSize),
-                                contentDescription = null,
-                                colorFilter = if (data.icon.tintable) ColorFilter.tint(textColor) else null,
-                                modifier = GlanceModifier.size(iconSize),
-                            )
-                            Spacer(GlanceModifier.width(6.dp))
-                            Image(
-                                provider = ImageProvider(tempBitmap),
-                                contentDescription = data.temperature,
-                                contentScale = ContentScale.Fit,
-                                colorFilter = widgetTextTint(mode),
-                                modifier = GlanceModifier.size(
-                                    (tempBitmap.width / density).dp,
-                                    tempHeightDp,
-                                ),
-                            )
-                        }
-                        Text(
-                            text = data.subtitle,
-                            style = TextStyle(color = textColor, fontSize = 12.sp),
-                        )
-                    }
-                }
-            } else {
-                Row(
-                    modifier = GlanceModifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = timeLabel,
-                        style = TextStyle(color = textColor, fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                    Image(
+                        provider = ImageProvider(timeBitmap),
+                        contentDescription = timeLabel,
+                        contentScale = ContentScale.Fit,
+                        colorFilter = widgetTextTint(mode),
+                        modifier = GlanceModifier.size(
+                            (timeBitmap.width / density).dp,
+                            timeHeightDp,
+                        ),
                     )
-                    Spacer(GlanceModifier.defaultWeight())
                     Text(
                         text = dateLabel,
                         style = TextStyle(color = textColor, fontSize = 11.sp),
                     )
                 }
-                Spacer(GlanceModifier.height(4.dp))
-                Row(
-                    modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                Column(
+                    modifier = GlanceModifier.defaultWeight(),
+                    horizontalAlignment = Alignment.End,
                 ) {
-                    Image(
-                        provider = data.icon.imageProvider(iconSize),
-                        contentDescription = null,
-                        colorFilter = if (data.icon.tintable) ColorFilter.tint(textColor) else null,
-                        modifier = GlanceModifier.size(iconSize),
-                    )
-                    Spacer(GlanceModifier.width(6.dp))
                     Image(
                         provider = ImageProvider(tempBitmap),
                         contentDescription = data.temperature,
@@ -226,7 +178,12 @@ private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast) {
                             tempHeightDp,
                         ),
                     )
-                    Spacer(GlanceModifier.defaultWeight())
+                    Image(
+                        provider = data.icon.imageProvider(iconSize),
+                        contentDescription = null,
+                        colorFilter = if (data.icon.tintable) ColorFilter.tint(textColor) else null,
+                        modifier = GlanceModifier.size(iconSize),
+                    )
                     Text(
                         text = data.subtitle,
                         style = TextStyle(color = textColor, fontSize = 12.sp),
@@ -249,7 +206,7 @@ private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast) {
     }
 }
 
-class WeatherTimeWidgetReceiver : WeatherWidgetProvider() {
+class WeatherTimeHourlyWidgetReceiver : WeatherWidgetProvider() {
     override val glanceAppWidget: GlanceAppWidget = WeatherTimeWidget(WidgetForecast.HOURLY)
 
     override fun onEnabled(context: Context) {
@@ -263,7 +220,7 @@ class WeatherTimeWidgetReceiver : WeatherWidgetProvider() {
     }
 }
 
-class WeatherTimeDailyWidgetReceiver : WeatherWidgetProvider() {
+class WeatherTimeDailyForecastWidgetReceiver : WeatherWidgetProvider() {
     override val glanceAppWidget: GlanceAppWidget = WeatherTimeWidget(WidgetForecast.DAILY)
 
     override fun onEnabled(context: Context) {
@@ -291,8 +248,8 @@ object WeatherTimeScheduler {
     private const val REQUEST_CODE = 9102
 
     private val receiverClasses = listOf(
-        WeatherTimeWidgetReceiver::class.java,
-        WeatherTimeDailyWidgetReceiver::class.java,
+        WeatherTimeHourlyWidgetReceiver::class.java,
+        WeatherTimeDailyForecastWidgetReceiver::class.java,
     )
 
     private fun pendingIntent(context: Context): PendingIntent {
@@ -362,7 +319,7 @@ object WeatherTimeScheduler {
     /** Widget instance matching each receiver, so a tick repaint keeps the
      *  placed variant's default strip instead of swapping it. */
     fun widgetFor(receiver: Class<*>): WeatherTimeWidget = when (receiver) {
-        WeatherTimeDailyWidgetReceiver::class.java -> WeatherTimeWidget(WidgetForecast.DAILY)
+        WeatherTimeDailyForecastWidgetReceiver::class.java -> WeatherTimeWidget(WidgetForecast.DAILY)
         else -> WeatherTimeWidget(WidgetForecast.HOURLY)
     }
 
