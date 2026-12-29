@@ -186,9 +186,9 @@
     <string name="update_downloading">Downloading… %1$d%%</string>
     <string name="update_install_permission">Allow installs from Climate in system settings, then tap Update again.</string>
     <string name="widget_time_label" translatable="false">Time hourly</string>
-    <string name="widget_time_description">Clock and date with temperature and hourly forecast</string>
+    <string name="widget_time_description">Clock on the left, temperature and hourly forecast</string>
     <string name="widget_time_daily_label" translatable="false">Time daily</string>
-    <string name="widget_time_daily_description">Clock and date with temperature and daily forecast</string>
+    <string name="widget_time_daily_description">Clock on the left, temperature and daily forecast</string>
     <string name="widget_hourly_label">Hourly forecast</string>
     <string name="widget_hourly_description">Hourly forecast that shows more hours as you widen it</string>
     <string name="widget_hourly_now">Now</string>
