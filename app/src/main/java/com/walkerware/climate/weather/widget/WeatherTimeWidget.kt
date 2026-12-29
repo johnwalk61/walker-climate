@@ -83,9 +83,16 @@ class WeatherTimeWidget(
 private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast) {
     val context = LocalContext.current
     val glanceId = LocalGlanceId.current
-    val weather = rememberWidgetWeather()
-    val revision by WidgetHub.revision.collectAsState()
     val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
+    val animated = AnimatedWeatherWidget.isEnabled(context, appWidgetId)
+    val weather = if (animated) {
+        // Animated widgets must not let the Glance session overwrite the animated
+        // document on every flow emission; read the hub snapshot one-shot instead.
+        remember(appWidgetId) { WidgetHub.weather.value[widgetLocation(context, glanceId).key] }
+    } else {
+        rememberWidgetWeather()
+    }
+    val revision = if (animated) 0 else WidgetHub.revision.collectAsState().value
     val mode = remember(revision) { WidgetConfigStore(context).background(appWidgetId) }
     val forecastSetting = remember(revision) { WidgetConfigStore(context).forecast(appWidgetId) }
     val forecast = if (forecastSetting == WidgetForecast.OFF) defaultForecast else forecastSetting
@@ -310,7 +317,11 @@ object WeatherTimeScheduler {
         receiverClasses.forEach { receiver ->
             val widget = widgetFor(receiver)
             awm.getAppWidgetIds(ComponentName(appContext, receiver)).forEach { widgetId ->
-                runCatching { widget.update(appContext, manager.getGlanceIdBy(widgetId)) }
+                runCatching {
+                    if (!AnimatedWeatherWidget.publish(appContext, widgetId)) {
+                        widget.update(appContext, manager.getGlanceIdBy(widgetId))
+                    }
+                }
             }
         }
     }
