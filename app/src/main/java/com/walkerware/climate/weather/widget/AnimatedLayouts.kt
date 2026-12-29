@@ -378,6 +378,9 @@ private class SpriteBuilder(
     }
 
     fun time(data: WeatherWidgetData, nowMillis: Long) {
+        // Forecast-column style hero (mirrors forecastOnly, whose documents animate on
+        // hosts that render the previous hero-digit layout as stills): time + date on
+        // the left, temperature/condition on the right, forecast strip below.
         val wide = size.width >= 300.dp
         val desiredStrip = (size.height * 0.46f).coerceIn(80.dp, 150.dp)
         val maxStrip = (size.height - padding * 2 - 78.dp).coerceAtLeast(0.dp)
@@ -386,51 +389,21 @@ private class SpriteBuilder(
         val effectiveStrip = if (showStrip) stripHeight else 0.dp
         val stripGap = if (showStrip) padding * 0.5f else 0.dp
         val heroHeight = size.height - padding * 2 - effectiveStrip - stripGap
-        val imageHeight = (heroHeight - if (wide) 40.dp else 48.dp).coerceAtLeast(24.dp)
-        val iconPx = px(minOf(if (wide) 63.dp else 57.dp, imageHeight)).toInt().coerceAtLeast(1)
-        val imagePx = px(imageHeight)
         val zone = ZoneId.systemDefault()
         val nowInstant = Instant.ofEpochMilli(nowMillis).atZone(zone)
         val timePattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm"
         val timeLabel = nowInstant.format(DateTimeFormatter.ofPattern(timePattern, Locale.getDefault()))
         val dateLabel = nowInstant.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()))
         val heroPx = px(heroHeight)
-        val temp = digits(data.temperature, px(size.width * 0.43f), imagePx)
-        if (wide) {
-            val timeBitmap = digits(timeLabel, px(size.width * 0.40f), imagePx)
-            val date = text(dateLabel, 11f * fontScale, innerPx)
-            val subtitle = text(data.subtitle, 12f * fontScale, innerPx)
-            val iconBmp = icon(data.icon, iconPx)
-            val leftColH = timeBitmap.height + date.height
-            val rowH = maxOf(iconBmp.height, temp.height)
-            val rightColH = rowH + subtitle.height
-            val leftX = left + px(8.dp)
-            val rightRowW = iconBmp.width + px(6.dp) + temp.width
-            val rightX = left + innerPx - px(8.dp) - rightRowW
-            val leftTop = top + (heroPx - leftColH) / 2
-            val rightTop = top + (heroPx - rightColH) / 2
-            add(timeBitmap, leftX, leftTop, 0f)
-            add(date, leftX, leftTop + timeBitmap.height, 0.05f)
-            add(iconBmp, rightX, rightTop + (rowH - iconBmp.height) / 2, 0.15f, Entrance.POP)
-            add(temp, rightX + iconBmp.width + px(6.dp), rightTop + (rowH - temp.height) / 2, 0.1f)
-            add(subtitle, rightX + (rightRowW - subtitle.width), rightTop + rowH, 0.25f)
-        } else {
-            val timeText = text(timeLabel, 18f * fontScale, innerPx * 0.45f)
-            val date = text(dateLabel, 11f * fontScale, innerPx * 0.5f)
-            val row1H = maxOf(timeText.height, date.height)
-            val row2Top = top + row1H + px(4.dp)
-            val row2H = heroPx - row1H - px(4.dp)
-            val iconBmp = icon(data.icon, iconPx)
-            val subtitle = text(data.subtitle, 12f * fontScale, innerPx * 0.4f)
-            val contentH = maxOf(iconBmp.height, maxOf(temp.height, subtitle.height))
-            val contentTop = row2Top + (row2H - contentH) / 2
-            val leftX = left + px(8.dp)
-            add(timeText, leftX, top + (row1H - timeText.height) / 2, 0f)
-            add(date, left + innerPx - px(8.dp) - date.width, top + (row1H - date.height) / 2, 0.05f)
-            add(iconBmp, leftX, contentTop + (contentH - iconBmp.height) / 2, 0.15f, Entrance.POP)
-            add(temp, leftX + iconBmp.width + px(6.dp), contentTop + (contentH - temp.height) / 2, 0.1f)
-            add(subtitle, left + innerPx - px(8.dp) - subtitle.width, contentTop + (contentH - subtitle.height) / 2, 0.25f)
-        }
+        val leftColW = innerPx * 0.44f
+        val rightColW = innerPx * 0.44f
+        val timeText = text(timeLabel, (if (wide) 30f else 21f) * fontScale, leftColW)
+        val date = text(dateLabel, 11f * fontScale, leftColW)
+        column(listOf(timeText, date), left + innerPx * 0.25f, top, heroPx, 4f * density, 0f)
+        val temp = digits(data.temperature, rightColW, px(heroHeight * 0.42f), widthAxis = 60, weightAxis = 300)
+        val iconBmp = icon(data.icon, px((heroHeight * 0.30f).coerceIn(24.dp, 44.dp)).toInt().coerceAtLeast(1))
+        val subtitle = text(data.subtitle, 12f * fontScale, rightColW)
+        column(listOf(temp, iconBmp, subtitle), left + innerPx * 0.75f, top, heroPx, 5f * density, 0.15f)
         if (showStrip) forecast(data.forecast, top + heroPx + px(stripGap), stripHeight, 0.35f)
     }
 
