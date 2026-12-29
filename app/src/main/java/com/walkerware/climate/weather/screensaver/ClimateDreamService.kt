@@ -136,10 +136,10 @@ private fun DreamContent(onDismiss: () -> Unit) {
 }
 
 private val LUX_POINTS = floatArrayOf(0f, 10f, 50f, 200f, 1000f, 5000f, 20000f)
-private val BRIGHTNESS_POINTS = floatArrayOf(0.05f, 0.07f, 0.12f, 0.20f, 0.35f, 0.50f, 0.60f)
+private val BRIGHTNESS_POINTS = floatArrayOf(0.10f, 0.12f, 0.18f, 0.26f, 0.38f, 0.52f, 0.60f)
 
-/** Maps ambient light (lux) to a screensaver brightness in the slider's 5-60% range,
- *  interpolating in log space so dark rooms sit near the bottom and daylight caps at the top. */
+/** Maps ambient light (lux) to a screensaver brightness (10% in darkness up to the slider's
+ *  60% cap), interpolating in log space so dark rooms stay dim but readable and daylight caps at the top. */
 internal fun brightnessForLux(lux: Float): Float {
     val x = log10((lux.coerceAtLeast(0f) + 1f).toDouble())
     if (x <= 0.0) return BRIGHTNESS_POINTS.first()
