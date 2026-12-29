@@ -27,6 +27,7 @@ import com.walkerware.climate.ui.navigation.AppNavDisplay
 import com.walkerware.climate.ui.navigation.AppNavTransitions
 import com.walkerware.climate.ui.navigation.LocalPaneNavigation
 import com.walkerware.climate.ui.navigation.OvercastNavigationViewModel
+import com.walkerware.climate.ui.features.globe.SceneGlobeScreen
 import com.walkerware.climate.ui.navigation.OvercastRoute
 import com.walkerware.climate.ui.navigation.PaneNavigation
 import com.walkerware.climate.ui.navigation.ROUTE_METADATA_KEY
@@ -150,6 +151,7 @@ class MainActivity : ComponentActivity() {
                                 SettingsScreen(
                                     onBack = { navViewModel.pop() },
                                     onOpenPage = { navViewModel.push(OvercastRoute.SettingsDetail(it)) },
+                                    onOpenSceneGlobe = { navViewModel.push(OvercastRoute.SceneGlobe) },
                                 )
                             }
                         }
@@ -163,6 +165,15 @@ class MainActivity : ComponentActivity() {
                                     page = route.page,
                                     onBack = { navViewModel.pop() },
                                 )
+                            }
+                        }
+                        entry<OvercastRoute.SceneGlobe>(metadata = mapOf(ROUTE_METADATA_KEY to OvercastRoute.SceneGlobe)) {
+                            UnderlayBlur(
+                                route = OvercastRoute.SceneGlobe,
+                                backStack = backStack,
+                                lastNavWasPop = navViewModel.lastNavWasPop,
+                            ) {
+                                SceneGlobeScreen(onBack = { navViewModel.pop() })
                             }
                         }
                     },

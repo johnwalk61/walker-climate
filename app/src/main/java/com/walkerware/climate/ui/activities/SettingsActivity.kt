@@ -40,6 +40,8 @@ import com.walkerware.climate.ui.features.weather.ShizukuGrantCard
 import com.walkerware.climate.ui.features.weather.SettingsPageScreen
 import com.walkerware.climate.utils.HapticUtil
 import com.walkerware.climate.weather.FeatureDemo
+import com.walkerware.climate.ui.components.ContributeSection
+import com.walkerware.climate.ui.features.globe.SceneGlobeScreen
 
 class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,21 +51,25 @@ class SettingsActivity : ComponentActivity() {
             SettingsRepository(this).isDeveloperModeEnabled()
         setContent {
             var page by rememberSaveable { mutableStateOf(SettingsPage.DEVELOPER.takeIf { openDeveloperOptions }) }
+            var showGlobe by rememberSaveable { mutableStateOf(false) }
             val screens = rememberSaveableStateHolder()
             fun goBack() {
                 when {
+                    showGlobe -> showGlobe = false
                     openDeveloperOptions -> finish()
                     else -> page = null
                 }
             }
-            BackHandler(enabled = page != null) { goBack() }
+            BackHandler(enabled = showGlobe || page != null) { goBack() }
             val shownPage = page
-            screens.SaveableStateProvider(shownPage?.name ?: "settings") {
+            screens.SaveableStateProvider(if (showGlobe) "globe" else shownPage?.name ?: "settings") {
                 when {
+                    showGlobe -> SceneGlobeScreen(onBack = ::goBack)
                     shownPage != null -> SettingsPageScreen(shownPage, onBack = ::goBack)
                     else -> SettingsScreen(
                         onBack = { finish() },
                         onOpenPage = { page = it },
+                        onOpenSceneGlobe = { showGlobe = true },
                     )
                 }
             }
@@ -79,7 +85,7 @@ class SettingsActivity : ComponentActivity() {
 }
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenPage: (SettingsPage) -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenPage: (SettingsPage) -> Unit, onOpenSceneGlobe: () -> Unit) {
     val context = LocalContext.current
     val settings = remember { SettingsRepository(context) }
     var developerMode by remember { mutableStateOf(settings.isDeveloperModeEnabled()) }
@@ -112,6 +118,8 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPage: (SettingsPage) -> Unit) {
         SettingsSearchField(onOpenPage, itemModifier)
         Spacer(Modifier.height(16.dp))
         SettingsPageList(developerMode, onOpenPage, itemModifier)
+        Spacer(Modifier.height(16.dp))
+        ContributeSection(onOpenSceneGlobe, itemModifier)
         Spacer(Modifier.height(32.dp))
         RoundedCardContainer(modifier = Modifier.padding(horizontal = 16.dp)) {
             AboutSection(

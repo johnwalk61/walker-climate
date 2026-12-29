@@ -877,4 +877,13 @@
     <string name="sky_constellation_virgo">Virgo</string>
     <string name="sky_constellation_volans">Volans</string>
     <string name="sky_constellation_vulpecula">Vulpecula</string>
+    <string name="contribute_scene">Add a scene for your place</string>
+    <string name="contribute_scene_description">The graphics shown in the background</string>
+    <string name="scene_contribute">Contribute</string>
+    <string name="scene_contribute_exists">Already on the globe</string>
+    <string name="scene_contribute_message">This opens a public GitHub issue under your account, where you can add your photo. Only the place you picked is filled in.</string>
+    <string name="scene_contribute_open">Open GitHub</string>
+    <string name="scene_contribute_search_failed">Couldn\'t search for places</string>
+    <string name="scene_credit">By %1$s</string>
+    <string name="scene_globe_title">Scene globe</string>
 </resources>
