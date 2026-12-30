@@ -576,18 +576,24 @@ internal fun AmbientBigScene(
                 }
                 val tempText = WeatherFormat.temperature(snapshot.tempC, presentation.units.temperature)
                 val density = LocalDensity.current
+                val portrait = maxHeight > maxWidth
                 val provisional = with(density) {
-                    minOf(maxWidth.toPx() * 0.5f / 4.6f, maxHeight.toPx() / 2.4f).toSp()
+                    if (portrait) {
+                        // Stacked: full width available, two lines tall.
+                        minOf(maxWidth.toPx() / 4.6f, maxHeight.toPx() / 3.4f).toSp()
+                    } else {
+                        minOf(maxWidth.toPx() * 0.5f / 4.6f, maxHeight.toPx() / 2.4f).toSp()
+                    }
                 } * clockScale
                 val fontFamily = temperatureFont(70, if (nightBold) 600 else 200)
-                // Portrait halves can be too narrow for the provisional size
-                // (and clockScale may exceed 1): shrink both texts together
-                // until each fits its half. Landscape already fits (scale 1).
+                // Shrink both texts together until each fits its share
+                // (full width stacked in portrait, halves side by side in
+                // landscape — also covers heavy nightBold glyphs there).
                 val measurer = rememberTextMeasurer()
                 val probeStyle = TextStyle(fontFamily = fontFamily, fontSize = provisional)
                 val tempW = measurer.measure(tempText, probeStyle, maxLines = 1, softWrap = false).size.width
                 val clockW = measurer.measure(clockText, probeStyle, maxLines = 1, softWrap = false).size.width
-                val availPx = with(density) { (maxWidth - SIDE_PADDING * 2).toPx() } / 2f
+                val availPx = with(density) { (maxWidth - SIDE_PADDING * 2).toPx() } / if (portrait) 1f else 2f
                 val fitScale = minOf(
                     availPx / tempW.coerceAtLeast(1).toFloat(),
                     availPx / clockW.coerceAtLeast(1).toFloat(),
@@ -605,35 +611,67 @@ internal fun AmbientBigScene(
                         .offset(x = ((steps % 5) - 2).dp * 3, y = (((steps / 5) % 3) - 1).dp * 3),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = SIDE_PADDING)
-                            .graphicsLayer {
-                                val reveal = stage(0.15f, 0.65f)
-                                alpha = reveal
-                                translationY = (1f - reveal) * 48.dp.toPx()
-                            },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            tempText,
-                            style = style,
-                            color = presentation.palette.onBase,
-                            maxLines = 1,
-                            softWrap = false,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            clockText,
-                            style = style,
-                            color = presentation.palette.onBase,
-                            maxLines = 1,
-                            softWrap = false,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.weight(1f),
-                        )
+                    if (portrait) {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = SIDE_PADDING)
+                                .graphicsLayer {
+                                    val reveal = stage(0.15f, 0.65f)
+                                    alpha = reveal
+                                    translationY = (1f - reveal) * 48.dp.toPx()
+                                },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                tempText,
+                                style = style,
+                                color = presentation.palette.onBase,
+                                maxLines = 1,
+                                softWrap = false,
+                                textAlign = TextAlign.Center,
+                            )
+                            Text(
+                                clockText,
+                                style = style,
+                                color = presentation.palette.onBase,
+                                maxLines = 1,
+                                softWrap = false,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    } else {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = SIDE_PADDING)
+                                .graphicsLayer {
+                                    val reveal = stage(0.15f, 0.65f)
+                                    alpha = reveal
+                                    translationY = (1f - reveal) * 48.dp.toPx()
+                                },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                tempText,
+                                style = style,
+                                color = presentation.palette.onBase,
+                                maxLines = 1,
+                                softWrap = false,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                clockText,
+                                style = style,
+                                color = presentation.palette.onBase,
+                                maxLines = 1,
+                                softWrap = false,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
                 }
             }
