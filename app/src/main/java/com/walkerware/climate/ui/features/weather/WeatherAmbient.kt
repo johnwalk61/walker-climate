@@ -1,7 +1,9 @@
 package com.walkerware.climate.ui.features.weather
 
 import androidx.compose.foundation.background
+import android.content.Context
 import android.content.SharedPreferences
+import android.os.Bundle
 import androidx.compose.runtime.DisposableEffect
 import com.walkerware.climate.data.repository.SettingsRepository
 import androidx.compose.animation.Crossfade
@@ -408,6 +410,7 @@ internal fun AmbientWeatherScene(
     val snapshot = presentation.snapshot
     val spec = presentation.effectSpec
     val minute by rememberMinuteClock()
+    val speechContext = LocalContext.current
     // A slow drift keeps static text from sitting on the same pixels for hours.
     val steps = Calendar.getInstance().apply { timeInMillis = minute }.get(Calendar.MINUTE) / 5
     val clockPx = remember { mutableIntStateOf(0) }
@@ -439,7 +442,12 @@ internal fun AmbientWeatherScene(
         BoxWithConstraints(
             modifier.fillMaxSize()
                 .weatherGlass(spec, snapshot, presentation.clock, { 0f }, rise = riseStage)
-                .dismissOnTouch(onDismiss)
+                .dismissOnTouch(onDismiss, onLongPressSpeak = {
+                    ScreensaverSpeech.speak(
+                        speechContext,
+                        screensaverSpeechText(speechContext, snapshot, presentation.units.temperature, minute),
+                    )
+                })
                 .then(if (timeline != null && !autoAnimate) Modifier.timelineGestures(timeline, scope, stepPx, onVerticalDrag = {}, onVerticalEnd = {}) else Modifier),
         ) {
             WeatherSkyBackground(snapshot, presentation.clock, presentation.palette, { 0f }, riseStage)
@@ -529,6 +537,7 @@ internal fun AmbientBigScene(
     val snapshot = presentation.snapshot
     val spec = presentation.effectSpec
     val minute by rememberMinuteClock()
+    val speechContext = LocalContext.current
     val steps = Calendar.getInstance().apply { timeInMillis = minute }.get(Calendar.MINUTE) / 5
     val rainSurfaces = remember { mutableStateMapOf<String, RainSurfaceSource>() }
     val cards = { rainSurfaces.entries.mapNotNull { (key, source) -> source.resolve(key) } }
@@ -543,7 +552,12 @@ internal fun AmbientBigScene(
         BoxWithConstraints(
             modifier.fillMaxSize()
                 .weatherGlass(spec, snapshot, presentation.clock, { 0f }, rise = riseStage)
-                .dismissOnTouch(onDismiss),
+                .dismissOnTouch(onDismiss, onLongPressSpeak = {
+                    ScreensaverSpeech.speak(
+                        speechContext,
+                        screensaverSpeechText(speechContext, snapshot, presentation.units.temperature, minute),
+                    )
+                }),
         ) {
             WeatherSkyBackground(snapshot, presentation.clock, presentation.palette, { 0f }, riseStage)
             WeatherEffects(
@@ -684,9 +698,63 @@ private const val TIMELINE_STEPS_PER_SCREEN = 4f
 private const val TIMELINE_IDLE_MS = 14_000L
 private const val TIMELINE_STEP_MS = 900
 
-private fun Modifier.dismissOnTouch(onDismiss: (() -> Unit)?): Modifier =
+private fun Modifier.dismissOnTouch(
+    onDismiss: (() -> Unit)?,
+    onLongPressSpeak: (() -> Unit)? = null,
+): Modifier =
     if (onDismiss == null) {
         this
     } else {
-        this.pointerInput(onDismiss) { detectTapGestures(onTap = { onDismiss() }) }
+        this.pointerInput(onDismiss, onLongPressSpeak) {
+            detectTapGestures(
+                onTap = { onDismiss() },
+                onLongPress = { onLongPressSpeak?.invoke() },
+            )
+        }
     }
+
+/** Sotto voce: quiet utterance volume for the bedroom. */
+private fun voiceParams(): Bundle = Bundle().apply {
+    putFloat(android.speech.tts.TextToSpeech.Engine.KEY_PARAM_VOLUME, 0.35f)
+}
+
+/** Singleton TTS for the screensaver long-press: speaks the time (and
+ *  temperature when known) without holding a heavy engine per press. */
+private object ScreensaverSpeech {
+    private var tts: android.speech.tts.TextToSpeech? = null
+    private var pendingText: String? = null
+
+    @Synchronized
+    fun speak(context: Context, text: String) {
+        val engine = tts
+        if (engine == null) {
+            pendingText = text
+            tts = android.speech.tts.TextToSpeech(context.applicationContext) { status ->
+                if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+                    val ready = tts ?: return@TextToSpeech
+                    ready.setLanguage(java.util.Locale.getDefault())
+                    pendingText?.let {
+                        ready.speak(it, android.speech.tts.TextToSpeech.QUEUE_FLUSH, voiceParams(), "frig-time")
+                    }
+                    pendingText = null
+                }
+            }
+        } else {
+            engine.setLanguage(java.util.Locale.getDefault())
+            engine.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, voiceParams(), "frig-time")
+        }
+    }
+}
+
+private fun screensaverSpeechText(
+    context: Context,
+    snapshot: WeatherSnapshot?,
+    unit: com.walkerware.climate.weather.TemperatureUnit,
+    nowMillis: Long,
+): String {
+    val time = DateFormat.getTimeFormat(context).format(Date(nowMillis))
+    val base = "It's $time."
+    if (snapshot == null) return base
+    val temp = WeatherFormat.temperature(snapshot.tempC, unit).replace("°", " degrees")
+    return "$base Temperature $temp."
+}
