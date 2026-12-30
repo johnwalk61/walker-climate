@@ -34,6 +34,7 @@ import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.compose
 import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
@@ -184,6 +185,7 @@ private fun WeatherWidgetContent(
     val inline = useInlineWeather(innerWidth, topHeight)
     val textScale = size.textScale(DpSize(220.dp, 180.dp))
     WidgetSurface(mode, weather) {
+        Box(GlanceModifier.fillMaxSize()) {
         Column(
             modifier = GlanceModifier.fillMaxSize().padding(padding),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -248,6 +250,7 @@ private fun WeatherWidgetContent(
                     modifier = GlanceModifier.fillMaxWidth().height(forecastHeight),
                 )
             }
+            }
             if (showAttribution) {
                 val footerBitmap = remember(attribution, density) {
                     WidgetTemperatureRenderer.renderText(
@@ -256,13 +259,17 @@ private fun WeatherWidgetContent(
                         android.graphics.Color.argb(170, 255, 255, 255), shadow = false,
                     )
                 }
-                Spacer(GlanceModifier.height(attributionGap))
-                Image(
-                    provider = ImageProvider(footerBitmap),
-                    contentDescription = attribution,
-                    colorFilter = widgetTextTint(mode),
-                    modifier = GlanceModifier.height(attributionHeight),
-                )
+                Box(
+                    GlanceModifier.fillMaxSize().padding(bottom = padding * 0.35f),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    Image(
+                        provider = ImageProvider(footerBitmap),
+                        contentDescription = attribution,
+                        colorFilter = widgetTextTint(mode),
+                        modifier = GlanceModifier.height(attributionHeight),
+                    )
+                }
             }
         }
     }
