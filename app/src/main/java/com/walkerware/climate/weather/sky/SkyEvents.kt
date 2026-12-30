@@ -74,7 +74,16 @@ object SkyEvents {
         Eclipse("2028-12-31T16:52", false, R.string.sky_eclipse_total, null),
     )
 
-    fun upcoming(context: Context, snapshot: WeatherSnapshot, latitude: Double?, auroraKp: List<Pair<Long, Double>>, now: Long): List<SkyEvent> {
+    fun upcoming(
+        context: Context,
+        snapshot: WeatherSnapshot,
+        latitude: Double?,
+        auroraKp: List<Pair<Long, Double>>,
+        now: Long,
+        netEclipses: List<NetEclipse> = emptyList(),
+        netSeasons: Map<String, Long> = emptyMap(),
+        auroraOval: Double? = null,
+    ): List<SkyEvent> {
         val events = mutableListOf<SkyEvent>()
         val horizon = now + WINDOW_DAYS * DAY_MS
         val since = now - PAST_DAYS * DAY_MS
@@ -91,8 +100,9 @@ object SkyEvents {
             }
         }
 
+        val seasonNames = listOf("march_equinox", "june_solstice", "september_equinox", "december_solstice")
         for (y in year - 1..year + 1) for (season in 0..3) {
-            val at = seasonStart(y, season)
+            val at = netSeasons["$y:${seasonNames[season]}"] ?: seasonStart(y, season)
             if (at <= since || at >= horizon) continue
             val north = (latitude ?: 1.0) >= 0
             val res = when (season) {
@@ -110,12 +120,31 @@ object SkyEvents {
         events += SkyEvent(SkyEventKind.NEW_MOON, now + (toNew * synodicMs).toLong(), R.string.sky_new_moon, detailRes = R.string.sky_dark_skies)
 
         val eclipseHorizon = now + ECLIPSE_WINDOW_DAYS * DAY_MS
+        // Built-in table (with visibility regions) merged with the network
+        // catalog; near-duplicates (same kind within 12h) keep the built-in.
+        data class MergedEclipse(val at: Long, val solar: Boolean, val typeRes: Int, val whereRes: Int?)
+        val merged = mutableListOf<MergedEclipse>()
         eclipses.forEach { eclipse ->
             val at = LocalDateTime.parse(eclipse.utc).toInstant(ZoneOffset.UTC).toEpochMilli()
-            if (at <= since || at >= eclipseHorizon) return@forEach
+            merged += MergedEclipse(at, eclipse.solar, eclipse.typeRes, eclipse.whereRes)
+        }
+        netEclipses.forEach { ne ->
+            if (merged.any { it.solar == ne.solar && abs(it.at - ne.at) < 12 * 60 * 60_000L }) return@forEach
+            val typeRes = when (ne.kind.lowercase()) {
+                "total" -> R.string.sky_eclipse_total
+                "annular" -> R.string.sky_eclipse_annular
+                "partial" -> R.string.sky_eclipse_partial
+                "penumbral" -> R.string.sky_eclipse_penumbral
+                "hybrid" -> R.string.sky_eclipse_hybrid
+                else -> return@forEach
+            }
+            merged += MergedEclipse(ne.at, ne.solar, typeRes, null)
+        }
+        merged.forEach { eclipse ->
+            if (eclipse.at <= since || eclipse.at >= eclipseHorizon) return@forEach
             events += SkyEvent(
                 if (eclipse.solar) SkyEventKind.SOLAR_ECLIPSE else SkyEventKind.LUNAR_ECLIPSE,
-                at,
+                eclipse.at,
                 if (eclipse.solar) R.string.sky_solar_eclipse else R.string.sky_lunar_eclipse,
                 context.getString(eclipse.typeRes),
                 detailRes = if (eclipse.whereRes == null) R.string.sky_where_night else null,
@@ -128,8 +157,19 @@ object SkyEvents {
 
         if (latitude != null) {
             val needed = auroraKpNeeded(latitude)
-            auroraKp.firstOrNull { it.first > now - 3 * 60 * 60_000L && it.second >= needed }?.let {
-                events += SkyEvent(SkyEventKind.AURORA, maxOf(it.first, now), R.string.sky_aurora, detail = "Kp ${"%.0f".format(it.second)}".localized(), target = SkyTarget(SkyBody.POLE))
+            val kpHit = auroraKp.firstOrNull { it.first > now - 3 * 60 * 60_000L && it.second >= needed }
+            val ovalHit = auroraOval != null && auroraOval >= 15.0
+            if (kpHit != null || ovalHit) {
+                val detail = kpHit?.let {
+                    "Kp ${"%.0f".format(it.second)}".localized()
+                } ?: "${auroraOval!!.toInt()}%".localized()
+                events += SkyEvent(
+                    SkyEventKind.AURORA,
+                    maxOf(kpHit?.first ?: now, now),
+                    R.string.sky_aurora,
+                    detail = detail,
+                    target = SkyTarget(SkyBody.POLE),
+                )
             }
         }
 

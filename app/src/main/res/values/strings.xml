@@ -321,6 +321,7 @@
     <string name="sky_eclipse_partial">Partial</string>
     <string name="sky_eclipse_annular">Annular</string>
     <string name="sky_eclipse_penumbral">Penumbral</string>
+    <string name="sky_eclipse_hybrid">Hybrid</string>
     <string name="sky_where_night">Visible where it\'s night</string>
     <string name="compass_n">N</string>
     <string name="compass_ne">NE</string>

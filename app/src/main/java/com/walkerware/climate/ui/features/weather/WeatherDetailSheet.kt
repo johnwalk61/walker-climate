@@ -2617,8 +2617,22 @@ private fun SkyEventsSection(snapshot: WeatherSnapshot, palette: WeatherPalette,
     val now by rememberMinuteClock()
     val location = remember(snapshot.updatedAt) { WeatherRepository.lastFetchLocation() }
     val auroraKp by rememberAuroraForecast(location)
-    val events = remember(snapshot, location, auroraKp, now / (60 * 60_000L)) {
-        SkyEvents.upcoming(context, snapshot, location?.latitude, auroraKp, now)
+    val skyNet by produceState(
+        Triple(emptyList<com.walkerware.climate.weather.sky.NetEclipse>(), emptyMap<String, Long>(), null as Double?),
+        location,
+    ) {
+        if (location == null) return@produceState
+        val eclipses = runCatching { com.walkerware.climate.weather.sky.SkyNetwork.eclipses(context) }.getOrDefault(emptyList())
+        val seasons = runCatching { com.walkerware.climate.weather.sky.SkyNetwork.seasons(context) }.getOrDefault(emptyMap())
+        val oval = if (kotlin.math.abs(location.latitude) >= AURORA_MIN_LATITUDE) {
+            runCatching { com.walkerware.climate.weather.sky.SkyNetwork.auroraOval(context, location.latitude, location.longitude) }.getOrNull()
+        } else {
+            null
+        }
+        value = Triple(eclipses, seasons, oval)
+    }
+    val events = remember(snapshot, location, auroraKp, skyNet, now / (60 * 60_000L)) {
+        SkyEvents.upcoming(context, snapshot, location?.latitude, auroraKp, now, skyNet.first, skyNet.second, skyNet.third)
     }
     if (events.isEmpty()) return
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {

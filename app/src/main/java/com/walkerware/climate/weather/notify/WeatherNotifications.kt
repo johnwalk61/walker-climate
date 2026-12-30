@@ -556,8 +556,20 @@ object WeatherNotifications {
         val settings = SettingsRepository(context)
         if (!settings.isSkyAlertEnabled() || !canPost(context)) return false
         val now = System.currentTimeMillis()
-        val latitude = WeatherRepository.lastFetchLocation()?.latitude
+        val fetchLocation = WeatherRepository.lastFetchLocation()
+        val latitude = fetchLocation?.latitude
         val kp = if (latitude != null && abs(latitude) >= 44.0) runCatching { AuroraForecast.kpForecast() }.getOrDefault(emptyList()) else emptyList()
+        val netEclipses = runCatching { com.walkerware.climate.weather.sky.SkyNetwork.eclipses(context) }.getOrDefault(emptyList())
+        val netSeasons = runCatching { com.walkerware.climate.weather.sky.SkyNetwork.seasons(context) }.getOrDefault(emptyMap())
+        val oval = if (fetchLocation != null && abs(fetchLocation.latitude) >= 44.0) {
+            runCatching {
+                com.walkerware.climate.weather.sky.SkyNetwork.auroraOval(
+                    context, fetchLocation.latitude, fetchLocation.longitude
+                )
+            }.getOrNull()
+        } else {
+            null
+        }
         val prefs = context.getSharedPreferences(SKY_PREFS, Context.MODE_PRIVATE)
         val sent = prefs.getStringSet(KEY_SKY_SENT, emptySet()).orEmpty().filter { key ->
             key.substringAfterLast(':').toLongOrNull()?.let { it * HOUR_MS > now - 30L * 24 * HOUR_MS } == true
@@ -565,7 +577,7 @@ object WeatherNotifications {
         val night = QuietTime.isNight(now)
         val doNotDisturb = QuietTime.doNotDisturb(context)
         var held = false
-        SkyEvents.upcoming(context, snapshot, latitude, kp, now).forEach { event ->
+        SkyEvents.upcoming(context, snapshot, latitude, kp, now, netEclipses, netSeasons, oval).forEach { event ->
             val until = event.timeMillis - now
             val due = when (event.kind) {
                 SkyEventKind.METEOR_SHOWER -> until in 0..8 * HOUR_MS
