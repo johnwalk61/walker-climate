@@ -28,6 +28,10 @@
     <string name="screensaver_feature_demo_desc">Showcase mode: cycles sunny, rain, heavy rain, snow and night every minute on widgets and the screensaver until you turn it off.</string>
     <string name="screensaver_brightness">Screen brightness</string>
     <string name="screensaver_brightness_desc">Left is dimmest (5%), right is brightest (60%).</string>
+    <string name="screensaver_style">Screensaver style</string>
+    <string name="screensaver_style_classic">Classic</string>
+    <string name="screensaver_style_big">Big temp + time</string>
+    <string name="screensaver_style_desc">Classic is the usual layout with forecast. Big shows just the temperature and the time at equal, large sizes.</string>
     <string name="screensaver_clock_size">Clock size</string>
     <string name="screensaver_clock_size_desc">Left is smaller, right is bigger. 100% is normal size; 300% is three times as big.</string>
     <string name="timeline_now">Now</string>
@@ -254,8 +258,8 @@
     <string name="settings_page_display">Display and behavior</string>
     <string name="settings_page_notifications">Notifications and alerts</string>
     <string name="settings_page_ai">Climate AI</string>
-    <string name="app_developer_name" translatable="false">WalkerWare</string>
-    <string name="developed_by_format">Developed by %1$s\nwith ❤\uFE0F from \uD83C\uDDF1\uD83C\uDDF0</string>
+    <string name="app_developer_name" translatable="false">John Walker</string>
+    <string name="developed_by_format">Developed by %1$s</string>
     <string name="action_website">Website</string>
     <string name="action_contact">Contact</string>
     <string name="action_telegram" translatable="false">Telegram</string>
@@ -277,7 +281,7 @@
     <string name="action_license">License</string>
     <string name="action_source_code">Source Code</string>
     <string name="action_back">Back</string>
-    <string name="app_description">Weather is also Essential</string>
+    <string name="app_description">Weather is really cool</string>
     <string name="licenses_credits_subtitle">Open source projects powering Climate</string>
     <string name="developer_options_title">Developer Options</string>
     <string name="developer_options_enabled">Developer options enabled</string>

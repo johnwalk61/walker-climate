@@ -14,6 +14,7 @@ import android.content.ComponentName
 import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -26,8 +27,11 @@ import com.walkerware.climate.R
 import com.walkerware.climate.data.repository.SettingsRepository
 import com.walkerware.climate.ui.core.cards.IconToggleItem
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -50,6 +54,7 @@ internal fun ScreensaverSettingsUI() {
     var featureDemo by remember { mutableStateOf(settings.isFeatureDemoEnabled()) }
     var screensaverBrightness by remember { mutableStateOf(settings.getScreensaverBrightness()) }
     var screensaverClockScale by remember { mutableStateOf(settings.getScreensaverClockScale()) }
+    var screensaverStyle by remember { mutableIntStateOf(settings.getScreensaverStyle()) }
 
     RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
         IconToggleItem(
@@ -89,6 +94,40 @@ internal fun ScreensaverSettingsUI() {
     }
 
     RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
+        Text(
+            stringResource(R.string.screensaver_style),
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+        )
+        Text(
+            stringResource(R.string.screensaver_style_desc),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(start = 16.dp, top = 2.dp, end = 16.dp),
+        )
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FilterChip(
+                selected = screensaverStyle == 0,
+                onClick = {
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    screensaverStyle = 0
+                    settings.setScreensaverStyle(0)
+                },
+                label = { Text(stringResource(R.string.screensaver_style_classic)) },
+            )
+            FilterChip(
+                selected = screensaverStyle == 1,
+                onClick = {
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    screensaverStyle = 1
+                    settings.setScreensaverStyle(1)
+                },
+                label = { Text(stringResource(R.string.screensaver_style_big)) },
+            )
+        }
         IconToggleItem(
             iconRes = R.drawable.rounded_dashboard_24,
             title = stringResource(R.string.screensaver_show_forecast),

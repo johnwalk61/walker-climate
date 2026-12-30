@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -33,7 +34,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import com.walkerware.climate.R
 import com.walkerware.climate.weather.DemoMode
+import com.walkerware.climate.weather.WeatherFormat
 import com.walkerware.climate.weather.WeatherRepository
+import com.walkerware.climate.weather.WeatherTime
 import com.walkerware.climate.weather.location.WeatherPlace
 import com.walkerware.climate.weather.scene.LocationScene
 import com.walkerware.climate.weather.scene.PlaceScene
@@ -77,6 +80,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material3.Text
+import android.text.format.DateFormat
+import java.util.Date
 import com.walkerware.climate.ui.components.LocalWeatherIconStyle
 import com.walkerware.climate.utils.CompatibilityMode
 import com.walkerware.climate.ui.modifiers.rainOnGlass
@@ -498,6 +507,118 @@ internal fun AmbientWeatherScene(
                             }
                         },
                     )
+                }
+            }
+        }
+    }
+}
+
+// Second screensaver version: a clone of AmbientWeatherScene's sky, effects,
+// intro and drift, but no forecast — just temperature (left) and time
+// (right) at equal, large sizes, both on the nightBold weight rule.
+@Composable
+internal fun AmbientBigScene(
+    presentation: WeatherPresentation,
+    modifier: Modifier = Modifier,
+    onDismiss: (() -> Unit)? = null,
+    animateIntro: Boolean = false,
+    clockScale: Float = 1f,
+    nightBold: Boolean = false,
+) {
+    val snapshot = presentation.snapshot
+    val spec = presentation.effectSpec
+    val minute by rememberMinuteClock()
+    val steps = Calendar.getInstance().apply { timeInMillis = minute }.get(Calendar.MINUTE) / 5
+    val rainSurfaces = remember { mutableStateMapOf<String, RainSurfaceSource>() }
+    val cards = { rainSurfaces.entries.mapNotNull { (key, source) -> source.resolve(key) } }
+    val animate = animateIntro && !CompatibilityMode.reducedMotion
+    val intro = remember { Animatable(if (animate) 0f else 1f) }
+    LaunchedEffect(animate) {
+        if (animate) intro.animateTo(1f, tween(AMBIENT_INTRO_MS, easing = LinearEasing))
+    }
+    val stage = { from: Float, to: Float -> FastOutSlowInEasing.transform(((intro.value - from) / (to - from)).coerceIn(0f, 1f)) }
+    val riseStage = { stage(0f, 0.9f) }
+    CompositionLocalProvider(LocalWeatherIconStyle provides presentation.iconStyle, LocalRainSurfaces provides rainSurfaces) {
+        BoxWithConstraints(
+            modifier.fillMaxSize()
+                .weatherGlass(spec, snapshot, presentation.clock, { 0f }, rise = riseStage)
+                .dismissOnTouch(onDismiss),
+        ) {
+            WeatherSkyBackground(snapshot, presentation.clock, presentation.palette, { 0f }, riseStage)
+            WeatherEffects(
+                spec = spec,
+                modifier = Modifier.matchParentSize(),
+                strength = 1.7f * stage(0.1f, 0.6f),
+                surfaces = cards,
+                sunAnchor = {
+                    snapshot?.let { skySunAnchor(it, presentation.clock(), Size(size.width, SKY_HEIGHT.toPx()), 1f, riseStage()) }
+                },
+            )
+            // At night the skyline tint is near-black on a near-black sky and
+            // vanishes under the dim overlay. Big variant only: redraw the
+            // scene with a lifted palette so it stays readable as a silhouette.
+            if (nightBold) {
+                val lifted = WeatherPalette(
+                    glow = lerp(presentation.palette.glow, Color.White, 0.30f),
+                    glowSecondary = lerp(presentation.palette.glowSecondary, Color.White, 0.22f),
+                    accent = presentation.palette.accent,
+                    isLight = false,
+                    base = lerp(presentation.palette.glow, Color.White, 0.20f),
+                )
+                LocationScene(snapshot, lifted) { 0f }
+            }
+            if (snapshot != null) {
+                val context = LocalContext.current
+                val is24Hour = DateFormat.is24HourFormat(context)
+                val clockText = remember(minute, is24Hour) {
+                    WeatherTime.formatter(if (is24Hour) "HH:mm" else "h:mm").format(Date(minute))
+                }
+                val tempText = WeatherFormat.temperature(snapshot.tempC, presentation.units.temperature)
+                val density = LocalDensity.current
+                val fontSize = with(density) {
+                    minOf(maxWidth.toPx() * 0.5f / 4.6f, maxHeight.toPx() / 2.4f).toSp()
+                } * clockScale
+                val style = TextStyle(
+                    fontFamily = temperatureFont(70, if (nightBold) 600 else 200),
+                    fontSize = fontSize,
+                    lineHeight = fontSize * 0.86f,
+                )
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .offset(x = ((steps % 5) - 2).dp * 3, y = (((steps / 5) % 3) - 1).dp * 3),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = SIDE_PADDING)
+                            .graphicsLayer {
+                                val reveal = stage(0.15f, 0.65f)
+                                alpha = reveal
+                                translationY = (1f - reveal) * 48.dp.toPx()
+                            },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            tempText,
+                            style = style,
+                            color = presentation.palette.onBase,
+                            maxLines = 1,
+                            softWrap = false,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            clockText,
+                            style = style,
+                            color = presentation.palette.onBase,
+                            maxLines = 1,
+                            softWrap = false,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
         }

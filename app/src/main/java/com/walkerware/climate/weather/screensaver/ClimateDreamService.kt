@@ -34,6 +34,7 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.walkerware.climate.data.repository.SettingsRepository
+import com.walkerware.climate.ui.features.weather.AmbientBigScene
 import com.walkerware.climate.ui.features.weather.AmbientWeatherScene
 import com.walkerware.climate.ui.features.weather.WeatherTimeline
 import com.walkerware.climate.ui.features.weather.rememberWeatherPresentation
@@ -136,7 +137,17 @@ private fun DreamContent(onDismiss: () -> Unit) {
     // swaps the clock and temperature digits to a heavy weight (see AmbientClock/Header).
     val nightBold = lowLight || shownSnapshot?.isDay == false
     Box(Modifier.fillMaxSize()) {
-        AmbientWeatherScene(rememberWeatherPresentation(shownSnapshot, timeline), settings.isAmbientForecastEnabled(), onDismiss = onDismiss, animateIntro = true, autoAnimate = settings.isScreensaverAutoAnimateEnabled(), clockScale = settings.getScreensaverClockScale(), nightBold = nightBold)
+        if (settings.getScreensaverStyle() == 1) {
+            AmbientBigScene(
+                rememberWeatherPresentation(shownSnapshot, timeline),
+                onDismiss = onDismiss,
+                animateIntro = true,
+                clockScale = settings.getScreensaverClockScale(),
+                nightBold = nightBold,
+            )
+        } else {
+            AmbientWeatherScene(rememberWeatherPresentation(shownSnapshot, timeline), settings.isAmbientForecastEnabled(), onDismiss = onDismiss, animateIntro = true, autoAnimate = settings.isScreensaverAutoAnimateEnabled(), clockScale = settings.getScreensaverClockScale(), nightBold = nightBold)
+        }
         if (dimEnabled) {
             // Dim by content (a black overlay scaled by the brightness setting):
             // window-brightness attributes get overridden by the dream host.

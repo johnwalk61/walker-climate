@@ -144,8 +144,12 @@ fun AboutSection(
                 style = MaterialTheme.typography.headlineLarge,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
+            val tagline = remember(appName) {
+                val synonyms = listOf("awesome", "brilliant", "fantastic", "superb", "ace", "neat", "sweet", "stellar", "classy", "wonderful")
+                "$appName is really ${synonyms.random()}"
+            }
             Text(
-                text = description,
+                text = tagline,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 16.dp),
@@ -191,7 +195,7 @@ fun AboutSection(
                 Image(
                     painter = painterResource(id = R.drawable.about_walker),
                     contentDescription = stringResource(R.string.developer_avatar_description),
-                    contentScale = ContentScale.Crop,
+                    contentScale = ContentScale.Fit,
                     modifier =
                         Modifier
                             .size(180.dp)
@@ -264,6 +268,34 @@ fun AboutSection(
                             modifier = Modifier.size(24.dp),
                         )
                     }
+                }
+            }
+
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        HapticUtil.performUIHaptic(view)
+                        val intent = Intent(Intent.ACTION_VIEW, "https://github.com/johnwalk61/walker-capsule/releases".toUri())
+                        context.startActivity(intent)
+                    },
+                    shape = RoundedCornerShape(20.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                ) {
+                    Text("Walker Capsule")
+                }
+                OutlinedButton(
+                    onClick = {
+                        HapticUtil.performUIHaptic(view)
+                        val intent = Intent(Intent.ACTION_VIEW, "https://github.com/johnwalk61/frig-droid/releases".toUri())
+                        context.startActivity(intent)
+                    },
+                    shape = RoundedCornerShape(20.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                ) {
+                    Text("FrigDroid")
                 }
             }
 

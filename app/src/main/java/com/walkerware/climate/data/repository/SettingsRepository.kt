@@ -65,6 +65,7 @@ class SettingsRepository(
         const val KEY_SCREENSAVER_DIM_SCREEN = "screensaver_dim_screen"
         const val KEY_SCREENSAVER_BRIGHTNESS = "screensaver_brightness"
         const val KEY_SCREENSAVER_CLOCK_SCALE = "screensaver_clock_scale"
+        const val KEY_SCREENSAVER_STYLE = "screensaver_style"
         const val KEY_FEATURE_DEMO_ENABLED = "feature_demo_enabled"
         const val KEY_FEATURE_DEMO_STEP = "feature_demo_step"
         const val KEY_WEATHER_REFRESH_MINUTES = "weather_refresh_minutes"
@@ -341,6 +342,8 @@ class SettingsRepository(
     fun isScreensaverDimEnabled(): Boolean = getBoolean(KEY_SCREENSAVER_DIM_SCREEN, true)
     fun getScreensaverBrightness(): Float = getInt(KEY_SCREENSAVER_BRIGHTNESS, 15).coerceIn(5, 60) / 100f
     fun getScreensaverClockScale(): Float = getInt(KEY_SCREENSAVER_CLOCK_SCALE, 100).coerceIn(100, 300) / 100f
+    /** 0 = classic, 1 = big temp+time. */
+    fun getScreensaverStyle(): Int = getInt(KEY_SCREENSAVER_STYLE, 0).coerceIn(0, 1)
     fun isFeatureDemoEnabled(): Boolean = getBoolean(KEY_FEATURE_DEMO_ENABLED, false)
     fun getFeatureDemoStep(): Int = getInt(KEY_FEATURE_DEMO_STEP, 0)
     fun getFeatureDemoPreset(): WeatherSimulationPreset? {
@@ -354,6 +357,7 @@ class SettingsRepository(
     fun setScreensaverDimEnabled(enabled: Boolean) = putBoolean(KEY_SCREENSAVER_DIM_SCREEN, enabled)
     fun setScreensaverBrightness(value: Float) = putInt(KEY_SCREENSAVER_BRIGHTNESS, (value.coerceIn(0.05f, 0.6f) * 100).toInt())
     fun setScreensaverClockScale(value: Float) = putInt(KEY_SCREENSAVER_CLOCK_SCALE, (value.coerceIn(1f, 3f) * 100).toInt())
+    fun setScreensaverStyle(value: Int) = putInt(KEY_SCREENSAVER_STYLE, value.coerceIn(0, 1))
     fun setFeatureDemoEnabled(enabled: Boolean) = putBoolean(KEY_FEATURE_DEMO_ENABLED, enabled)
     fun setFeatureDemoStep(step: Int) = putInt(KEY_FEATURE_DEMO_STEP, step)
 
