@@ -2328,10 +2328,11 @@ private fun MonthlySection(snapshot: WeatherSnapshot, units: WeatherUnits, palet
                         )
                     }
                 }
-                // Sunday=0 offset of the first shown date (data may start
-                // mid-month, e.g. today, so anchor on that date, not day 1).
+                // Sunday=0 column of the first shown date (data may start
+                // mid-month, e.g. today, so pad to that date's own weekday,
+                // not to day 1's weekday).
                 val firstDate = monthDays.first()
-                val firstOffset = (((firstDate.dayOfWeek.value % 7) - (firstDate.dayOfMonth - 1)) % 7 + 7) % 7
+                val firstOffset = firstDate.dayOfWeek.value % 7
                 val cells: List<java.time.LocalDate?> = List(firstOffset) { null } + monthDays
                 cells.chunked(7).forEach { week ->
                     val firstProv = week.indexOfFirst { it != null && providedByDate.containsKey(it) }
