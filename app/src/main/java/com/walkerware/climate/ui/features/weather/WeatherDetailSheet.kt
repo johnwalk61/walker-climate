@@ -2226,6 +2226,79 @@ private fun MonthlySection(snapshot: WeatherSnapshot, units: WeatherUnits, palet
     if (dates.isEmpty()) return
     val today = remember { java.time.LocalDate.now(zone) }
     val todayLabel = stringResource(R.string.weather_detail_today)
+
+    @Composable
+    fun DayCell(date: java.time.LocalDate?, modifier: Modifier = Modifier) {
+        Box(modifier) {
+            if (date != null) {
+                val provided = providedByDate[date]
+                val outlookDay = outlookByDate[date]
+                val high = provided?.highC ?: outlookDay?.highC
+                val low = provided?.lowC ?: outlookDay?.lowC ?: high
+                val condition = provided?.condition ?: derivedCondition(outlookDay)
+                if (high != null && low != null && condition != null) {
+                    val isToday = date == today
+                    val cardShape = MaterialTheme.shapes.extraLarge
+                    val dayLabel = if (provided != null) {
+                        if (isToday) todayLabel else dayName(provided.dayMillis)
+                    } else {
+                        ""
+                    }
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = provided != null) {
+                                HapticUtil.performVirtualKeyHaptic(view)
+                                val day = provided ?: return@clickable
+                                sheetHost?.open(
+                                    ForecastSheetTarget.Day(
+                                        day = day,
+                                        dayLabel = dayLabel,
+                                        lowLabel = WeatherFormat.temperature(day.lowC, unit),
+                                        highLabel = WeatherFormat.temperature(day.highC, unit),
+                                        details = dayDetails(context, day, units),
+                                        key = "day_${day.dayMillis}",
+                                        shape = cardShape,
+                                    ),
+                                )
+                            }
+                            .padding(vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
+                            Modifier
+                                .clip(CircleShape)
+                                .background(if (isToday) palette.onBase else Color.Transparent)
+                                .padding(horizontal = 7.dp, vertical = 2.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                date.dayOfMonth.toString(),
+                                color = if (isToday) palette.base else palette.onBase,
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        }
+                        WeatherIcon(condition, true, palette.accent, Modifier.padding(top = 2.dp).size(26.dp))
+                        Text(
+                            WeatherFormat.temperature(high, unit),
+                            color = palette.onBase,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                        Text(
+                            WeatherFormat.temperature(low, unit),
+                            color = palette.onBaseMuted,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     val weekdayNames = remember {
         // Sunday first (DayOfWeek: Monday=1 .. Sunday=7).
         (0..6).map { offset -> java.time.DayOfWeek.of((offset + 6) % 7 + 1) }
@@ -2258,79 +2331,34 @@ private fun MonthlySection(snapshot: WeatherSnapshot, units: WeatherUnits, palet
                 val firstOffset = (month.atDay(1).dayOfWeek.value % 7) // Sunday=0
                 val cells: List<java.time.LocalDate?> = List(firstOffset) { null } + monthDays
                 cells.chunked(7).forEach { week ->
+                    val firstProv = week.indexOfFirst { it != null && providedByDate.containsKey(it) }
+                    val lastProv = week.indexOfLast { it != null && providedByDate.containsKey(it) }
                     Row(Modifier.fillMaxWidth()) {
-                        week.forEach { date ->
-                            Box(Modifier.weight(1f)) {
-                                if (date != null) {
-                                    val provided = providedByDate[date]
-                                    val outlookDay = outlookByDate[date]
-                                    val high = provided?.highC ?: outlookDay?.highC
-                                    val low = provided?.lowC ?: outlookDay?.lowC ?: high
-                                    val condition = provided?.condition ?: derivedCondition(outlookDay)
-                                    if (high != null && low != null && condition != null) {
-                                        val isToday = date == today
-                                        val cardShape = MaterialTheme.shapes.extraLarge
-                                        val dayLabel = if (provided != null) {
-                                            if (isToday) todayLabel else dayName(provided.dayMillis)
-                                        } else {
-                                            ""
-                                        }
-                                        Column(
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .clickable(enabled = provided != null) {
-                                                    HapticUtil.performVirtualKeyHaptic(view)
-                                                    val day = provided ?: return@clickable
-                                                    sheetHost?.open(
-                                                        ForecastSheetTarget.Day(
-                                                            day = day,
-                                                            dayLabel = dayLabel,
-                                                            lowLabel = WeatherFormat.temperature(day.lowC, unit),
-                                                            highLabel = WeatherFormat.temperature(day.highC, unit),
-                                                            details = dayDetails(context, day, units),
-                                                            key = "day_${day.dayMillis}",
-                                                            shape = cardShape,
-                                                        ),
-                                                    )
-                                                }
-                                                .padding(vertical = 4.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                        ) {
-                                            Box(
-                                                Modifier
-                                                    .clip(CircleShape)
-                                                    .background(if (isToday) palette.onBase else Color.Transparent)
-                                                    .padding(horizontal = 7.dp, vertical = 2.dp),
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                Text(
-                                                    date.dayOfMonth.toString(),
-                                                    color = if (isToday) palette.base else palette.onBase,
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                )
-                                            }
-                                            WeatherIcon(condition, true, palette.accent, Modifier.padding(top = 2.dp).size(26.dp))
-                                            Text(
-                                                WeatherFormat.temperature(high, unit),
-                                                color = palette.onBase,
-                                                style = MaterialTheme.typography.titleSmall,
-                                                maxLines = 1,
-                                                softWrap = false,
-                                            )
-                                            Text(
-                                                WeatherFormat.temperature(low, unit),
-                                                color = palette.onBaseMuted,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                maxLines = 1,
-                                                softWrap = false,
-                                            )
-                                        }
-                                    }
+                        if (firstProv == -1) {
+                            week.forEach { date -> DayCell(date, Modifier.weight(1f)) }
+                            if (week.size < 7) {
+                                repeat(7 - week.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        } else {
+                            if (firstProv > 0) Spacer(Modifier.weight(firstProv.toFloat()))
+                            Box(
+                                Modifier
+                                    .weight((lastProv - firstProv + 1).toFloat())
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(palette.onBase.copy(alpha = 0.10f)),
+                            ) {
+                                Row {
+                                    for (i in firstProv..lastProv) DayCell(week[i], Modifier.weight(1f))
                                 }
                             }
-                        }
-                        if (week.size < 7) {
-                            repeat(7 - week.size) { Spacer(Modifier.weight(1f)) }
+                            val trailing = week.size - lastProv - 1
+                            if (trailing > 0) {
+                                Row(Modifier.weight(trailing.toFloat())) {
+                                    for (i in lastProv + 1 until week.size) DayCell(week[i], Modifier.weight(1f))
+                                }
+                            }
+                            val missing = 7 - week.size
+                            if (missing > 0) Spacer(Modifier.weight(missing.toFloat()))
                         }
                     }
                 }
