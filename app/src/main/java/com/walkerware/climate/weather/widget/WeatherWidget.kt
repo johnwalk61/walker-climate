@@ -45,6 +45,7 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
 import com.walkerware.climate.weather.localizedConditionText
+import com.walkerware.climate.weather.provider.WeatherProviders
 import com.walkerware.climate.R
 import com.walkerware.climate.weather.WeatherFormat
 import com.walkerware.climate.weather.WeatherIconSlot
@@ -103,6 +104,7 @@ internal class WeatherWidgetData(
     val icon: WeatherIconArt,
     val forecast: List<ForecastItem>,
     val description: String,
+    val attribution: String = "",
 )
 
 internal fun weatherWidgetData(context: Context, weather: WidgetWeather, forecast: WidgetForecast): WeatherWidgetData {
@@ -118,6 +120,18 @@ internal fun weatherWidgetData(context: Context, weather: WidgetWeather, forecas
             WidgetForecast.OFF -> emptyList()
         },
         description = listOfNotNull(weather.ownPlace, condition).joinToString(", "),
+        attribution = snapshot?.let { s ->
+            val provider = s.providerId.takeIf { it.isNotBlank() }
+                ?.let { WeatherProviders.byId(it).displayName }
+                ?.takeIf { it.isNotBlank() }
+            if (provider == null) {
+                ""
+            } else {
+                val time = android.text.format.DateFormat.getTimeFormat(context)
+                    .format(java.util.Date(s.updatedAt))
+                "$provider · $time"
+            }
+        } ?: "",
     )
 }
 
@@ -132,7 +146,7 @@ private fun WeatherWidgetRoot() {
     val spacing = remember(revision, mode) { resolveSpacing(context, GlanceAppWidgetManager(context).getAppWidgetId(glanceId), mode) }
     val current = weather ?: return
     val data = remember(current, forecast) { weatherWidgetData(context, current, forecast) }
-    WeatherWidgetContent(data.temperature, data.subtitle, data.icon, mode, current, data.forecast, spacing, data.description)
+    WeatherWidgetContent(data.temperature, data.subtitle, data.icon, mode, current, data.forecast, spacing, data.description, data.attribution)
 }
 
 @Composable
@@ -145,6 +159,7 @@ private fun WeatherWidgetContent(
     forecastItems: List<ForecastItem> = emptyList(),
     spacing: Dp = widgetPadding(mode),
     description: String = subtitle,
+    attribution: String = "",
 ) {
     val context = LocalContext.current
     val size = LocalSize.current
@@ -161,7 +176,10 @@ private fun WeatherWidgetContent(
     val showForecast = forecastItems.isNotEmpty() && size.height - padding * 2 - sectionGap >= 88.dp
     val forecastHeight = if (showForecast) (size.height * 0.36f).coerceIn(56.dp, 120.dp) else 0.dp
     val forecastGap = if (showForecast) sectionGap else 0.dp
-    val topHeight = size.height - padding * 2 - forecastHeight - forecastGap
+    val showAttribution = attribution.isNotBlank() && size.height >= 110.dp
+    val attributionHeight = if (showAttribution) 14.dp else 0.dp
+    val attributionGap = if (showAttribution) 6.dp else 0.dp
+    val topHeight = size.height - padding * 2 - forecastHeight - forecastGap - attributionHeight - attributionGap
     val innerWidth = size.width - padding * 2
     val inline = useInlineWeather(innerWidth, topHeight)
     val textScale = size.textScale(DpSize(220.dp, 180.dp))
@@ -228,6 +246,22 @@ private fun WeatherWidgetContent(
                     height = forecastHeight,
                     gap = padding * 0.35f,
                     modifier = GlanceModifier.fillMaxWidth().height(forecastHeight),
+                )
+            }
+            if (showAttribution) {
+                val footerBitmap = remember(attribution, density) {
+                    WidgetTemperatureRenderer.renderText(
+                        context, attribution, 9.5f * density * context.widgetFontScale,
+                        ((size.width - padding * 2).value * density).toInt().coerceAtLeast(1),
+                        android.graphics.Color.argb(170, 255, 255, 255), shadow = false,
+                    )
+                }
+                Spacer(GlanceModifier.height(attributionGap))
+                Image(
+                    provider = ImageProvider(footerBitmap),
+                    contentDescription = attribution,
+                    colorFilter = widgetTextTint(mode),
+                    modifier = GlanceModifier.height(attributionHeight),
                 )
             }
         }

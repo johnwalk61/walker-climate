@@ -247,7 +247,10 @@ private class SpriteBuilder(
         val sectionGap = padding * 0.5f
         val showForecast = data.forecast.isNotEmpty() && innerHeight - sectionGap >= 88.dp
         val forecastHeight = if (showForecast) (size.height * 0.36f).coerceIn(56.dp, 120.dp) else 0.dp
-        val topHeight = innerHeight - forecastHeight - if (showForecast) sectionGap else 0.dp
+        val showAttribution = data.attribution.isNotBlank() && innerHeight >= 110.dp
+        val attributionHeight = if (showAttribution) 14.dp else 0.dp
+        val attributionGap = if (showAttribution) 6.dp else 0.dp
+        val topHeight = innerHeight - forecastHeight - if (showForecast) sectionGap else 0.dp - attributionHeight - attributionGap
         val textScale = size.textScale(DpSize(220.dp, 180.dp))
         val topPx = px(topHeight)
         val gapPx = 8f * density
@@ -288,6 +291,10 @@ private class SpriteBuilder(
             }
         }
         if (showForecast) forecast(data.forecast, top + topPx + px(sectionGap), forecastHeight, 0.35f)
+        if (showAttribution) {
+            val footer = text(data.attribution, 9.5f * fontScale, innerPx, muted)
+            add(footer, left + (innerPx - footer.width) / 2, top + px(innerHeight) - footer.height, 0.45f)
+        }
     }
 
     fun card(data: CardData): TapTarget {
@@ -419,13 +426,16 @@ private class SpriteBuilder(
         // hosts that render the previous hero-digit layout as stills): time + date on
         // the left, temperature/condition on the right, forecast strip below.
         val wide = size.width >= 300.dp
+        val showAttribution = data.attribution.isNotBlank() && innerHeight >= 110.dp
+        val attributionHeight = if (showAttribution) 14.dp else 0.dp
+        val attributionGap = if (showAttribution) 6.dp else 0.dp
         val desiredStrip = (size.height * 0.46f).coerceIn(80.dp, 150.dp)
-        val maxStrip = (size.height - padding * 2 - 78.dp).coerceAtLeast(0.dp)
+        val maxStrip = (size.height - padding * 2 - 78.dp - attributionHeight - attributionGap).coerceAtLeast(0.dp)
         val stripHeight = if (data.forecast.isNotEmpty()) desiredStrip.coerceAtMost(maxStrip) else 0.dp
         val showStrip = stripHeight >= 60.dp
         val effectiveStrip = if (showStrip) stripHeight else 0.dp
         val stripGap = if (showStrip) padding * 0.25f else 0.dp
-        val heroHeight = size.height - padding * 2 - effectiveStrip - stripGap
+        val heroHeight = size.height - padding * 2 - effectiveStrip - stripGap - attributionHeight - attributionGap
         val zone = ZoneId.systemDefault()
         val nowInstant = Instant.ofEpochMilli(nowMillis).atZone(zone)
         val timePattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm"
@@ -455,6 +465,10 @@ private class SpriteBuilder(
         rightY += rowH + 5f * density
         add(subtitle, rightEdge - subtitle.width, rightY, 0.25f)
         if (showStrip) forecast(data.forecast, top + heroPx + px(stripGap), stripHeight, 0.35f)
+        if (showAttribution) {
+            val footer = text(data.attribution, 9.5f * fontScale, innerPx, muted)
+            add(footer, left + (innerPx - footer.width) / 2, top + px(innerHeight) - footer.height, 0.45f)
+        }
     }
 
     fun pill(data: WeatherWidgetData, theme: WidgetTheme) {

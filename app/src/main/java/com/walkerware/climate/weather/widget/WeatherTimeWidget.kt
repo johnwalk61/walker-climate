@@ -119,13 +119,16 @@ private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast, skyline: Bool
     // height for the big glyphs plus their date/subtitle lines, so nothing
     // overflows into the strip (the lines have real measured height, font
     // scaling included — reserve generously for them).
+    val showAttribution = data.attribution.isNotBlank() && size.height >= 110.dp
+    val attributionHeight = if (showAttribution) 14.dp else 0.dp
+    val attributionGap = if (showAttribution) 6.dp else 0.dp
     val desiredStrip = (size.height * 0.46f).coerceIn(80.dp, 150.dp)
-    val maxStrip = (size.height - padding * 2 - 78.dp).coerceAtLeast(0.dp)
+    val maxStrip = (size.height - padding * 2 - 78.dp - attributionHeight - attributionGap).coerceAtLeast(0.dp)
     val stripHeight = if (data.forecast.isNotEmpty()) desiredStrip.coerceAtMost(maxStrip) else 0.dp
     val showStrip = stripHeight >= 60.dp
     val effectiveStrip = if (showStrip) stripHeight else 0.dp
     val stripGap = if (showStrip) padding * 0.25f else 0.dp
-    val heroHeight = size.height - padding * 2 - effectiveStrip - stripGap
+    val heroHeight = size.height - padding * 2 - effectiveStrip - stripGap - attributionHeight - attributionGap
     val imageHeight = (heroHeight - if (wide) 40.dp else 48.dp).coerceAtLeast(24.dp)
 
     val zone = ZoneId.systemDefault()
@@ -219,6 +222,22 @@ private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast, skyline: Bool
                     gap = padding * 0.35f,
                     boost = 1.4f,
                     modifier = GlanceModifier.fillMaxWidth().height(stripHeight),
+                )
+            }
+            if (showAttribution) {
+                val footerBitmap = remember(data.attribution, density) {
+                    WidgetTemperatureRenderer.renderText(
+                        context, data.attribution, 9.5f * density * context.widgetFontScale,
+                        ((size.width - padding * 2).value * density).toInt().coerceAtLeast(1),
+                        android.graphics.Color.argb(170, 255, 255, 255), shadow = false,
+                    )
+                }
+                Spacer(GlanceModifier.height(attributionGap))
+                Image(
+                    provider = ImageProvider(footerBitmap),
+                    contentDescription = data.attribution,
+                    colorFilter = widgetTextTint(mode),
+                    modifier = GlanceModifier.height(attributionHeight),
                 )
             }
         }
