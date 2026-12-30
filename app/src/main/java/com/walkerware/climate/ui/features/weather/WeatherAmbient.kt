@@ -442,7 +442,7 @@ internal fun AmbientWeatherScene(
         BoxWithConstraints(
             modifier.fillMaxSize()
                 .weatherGlass(spec, snapshot, presentation.clock, { 0f }, rise = riseStage)
-                .dismissOnTouch(onDismiss, onLongPressSpeak = {
+                .dismissOnTouch(onDismiss, onDoubleTapSpeak = {
                     ScreensaverSpeech.speak(
                         speechContext,
                         screensaverSpeechText(speechContext, snapshot, presentation.units.temperature, minute),
@@ -552,7 +552,7 @@ internal fun AmbientBigScene(
         BoxWithConstraints(
             modifier.fillMaxSize()
                 .weatherGlass(spec, snapshot, presentation.clock, { 0f }, rise = riseStage)
-                .dismissOnTouch(onDismiss, onLongPressSpeak = {
+                .dismissOnTouch(onDismiss, onDoubleTapSpeak = {
                     ScreensaverSpeech.speak(
                         speechContext,
                         screensaverSpeechText(speechContext, snapshot, presentation.units.temperature, minute),
@@ -700,15 +700,17 @@ private const val TIMELINE_STEP_MS = 900
 
 private fun Modifier.dismissOnTouch(
     onDismiss: (() -> Unit)?,
-    onLongPressSpeak: (() -> Unit)? = null,
+    onDoubleTapSpeak: (() -> Unit)? = null,
 ): Modifier =
     if (onDismiss == null) {
         this
     } else {
-        this.pointerInput(onDismiss, onLongPressSpeak) {
+        // Double-tap speaks (long-press triggers the system dream shortcut
+        // popup instead); single tap still dismisses after the double-tap window.
+        this.pointerInput(onDismiss, onDoubleTapSpeak) {
             detectTapGestures(
                 onTap = { onDismiss() },
-                onLongPress = { onLongPressSpeak?.invoke() },
+                onDoubleTap = { onDoubleTapSpeak?.invoke() },
             )
         }
     }
@@ -718,7 +720,7 @@ private fun voiceParams(): Bundle = Bundle().apply {
     putFloat(android.speech.tts.TextToSpeech.Engine.KEY_PARAM_VOLUME, 0.35f)
 }
 
-/** Singleton TTS for the screensaver long-press: speaks the time (and
+/** Singleton TTS for the screensaver double-tap: speaks the time (and
  *  temperature when known) without holding a heavy engine per press. */
 private object ScreensaverSpeech {
     private var tts: android.speech.tts.TextToSpeech? = null
