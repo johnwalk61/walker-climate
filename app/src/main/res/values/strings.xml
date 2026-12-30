@@ -28,6 +28,8 @@
     <string name="screensaver_feature_demo_desc">Showcase mode: cycles sunny, rain, heavy rain, snow and night every minute on widgets and the screensaver until you turn it off.</string>
     <string name="screensaver_brightness">Screen brightness</string>
     <string name="screensaver_brightness_desc">Left is dimmest (5%), right is brightest (60%).</string>
+    <string name="monthly_title">Monthly</string>
+    <string name="monthly_outlook_note">Beyond the 16-day forecast, temperatures are a seasonal outlook estimate.</string>
     <string name="screensaver_style">Screensaver style</string>
     <string name="screensaver_style_classic">Classic</string>
     <string name="screensaver_style_big">Big temp + time</string>

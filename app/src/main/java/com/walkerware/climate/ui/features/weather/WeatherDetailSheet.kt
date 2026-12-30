@@ -7,6 +7,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
+import java.time.Instant
+import java.time.ZoneId
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
@@ -60,6 +62,8 @@ import com.walkerware.climate.weather.sky.SkyEvents
 import kotlinx.coroutines.CancellationException
 import androidx.compose.runtime.mutableStateMapOf
 import android.content.Context
+import com.walkerware.climate.weather.extra.ExtraRepository
+import com.walkerware.climate.weather.extra.HistoryDay
 import com.walkerware.climate.weather.extra.InsightData
 import android.content.res.Configuration
 import com.walkerware.climate.weather.effects.WeatherEffectHaptics
@@ -1313,6 +1317,7 @@ fun WeatherScreen(
                                         if (MainSection.TREND in visibleSections) TrendSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         snapshot.upcomingDays().takeIf { it.isNotEmpty() }
                                             ?.let { DailySection(it, units, palette) }
+                                        if (MainSection.MONTHLY in visibleSections) MonthlySection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.HISTORY in visibleSections) DayTrendSection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (!shapedDetails && MainSection.DETAILS in visibleSections) DetailsSection(snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         if (MainSection.RADAR in visibleSections) RadarSection(state.snapshot ?: snapshot, units, palette, Modifier.padding(horizontal = SIDE_PADDING))
@@ -1359,6 +1364,7 @@ fun WeatherScreen(
                                                     MainSection.SUN -> SunSection(snapshot, palette, sectionModifier)
                                                     MainSection.SKY_EVENTS -> SkyEventsSection(snapshot, palette, sectionModifier)
                                                     MainSection.HISTORY -> DayTrendSection(live, units, palette, sectionModifier)
+                                                    MainSection.MONTHLY -> MonthlySection(live, units, palette, sectionModifier)
                                                     MainSection.ACTIVITIES -> ActivitySection(snapshot, units, palette, sectionModifier)
                                                     MainSection.RADAR -> RadarSection(live, units, palette, sectionModifier)
                                                     MainSection.AIR_QUALITY -> AqiSection(live, palette, sectionModifier)
@@ -1755,6 +1761,7 @@ private val BALANCED_SECTIONS = listOf(
     MainSection.SUN,
     MainSection.SKY_EVENTS,
     MainSection.HISTORY,
+    MainSection.MONTHLY,
     MainSection.RADAR,
     MainSection.AIR_QUALITY,
     MainSection.MARINE,
@@ -2199,6 +2206,157 @@ private fun CarouselItemScope.ForecastCarouselCard(
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+@Composable
+// AccuWeather-style calendar: one grid per month over the detailed forecast
+// plus the 30-day seasonal outlook (temperatures/precip only beyond day 16).
+private fun MonthlySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: WeatherPalette, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val sheetHost = LocalForecastSheetHost.current
+    val unit = units.temperature
+    var outlook by remember(snapshot) { mutableStateOf<List<HistoryDay>?>(null) }
+    LaunchedEffect(snapshot) {
+        outlook = runCatching { ExtraRepository.outlook(context) }.getOrNull()
+    }
+    val zone = remember { ZoneId.systemDefault() }
+    fun dateOf(millis: Long): java.time.LocalDate = java.time.LocalDate.ofInstant(Instant.ofEpochMilli(millis), zone)
+    val providedByDate = remember(snapshot) { snapshot.upcomingDays().associateBy { dateOf(it.dayMillis) } }
+    val outlookByDate = outlook.orEmpty().associateBy { dateOf(it.dayMillis) }
+    val dates = (providedByDate.keys + outlookByDate.keys).distinct().sorted()
+    if (dates.isEmpty()) return
+    val today = remember { java.time.LocalDate.now(zone) }
+    val todayLabel = stringResource(R.string.weather_detail_today)
+    val weekdayNames = remember {
+        // Sunday first (DayOfWeek: Monday=1 .. Sunday=7).
+        (0..6).map { offset -> java.time.DayOfWeek.of((offset + 6) % 7 + 1) }
+    }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(
+            stringResource(R.string.monthly_title),
+            color = palette.onBase,
+            style = MaterialTheme.typography.titleLarge,
+        )
+        dates.groupBy { java.time.YearMonth.from(it) }.entries.forEach { (month, monthDays) ->
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    month.atDay(1).format(java.time.format.DateTimeFormatter.ofPattern("MMMM", Locale.getDefault()))
+                        .uppercase(Locale.getDefault()),
+                    color = palette.onBaseMuted,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Row(Modifier.fillMaxWidth()) {
+                    weekdayNames.forEach { dow ->
+                        Text(
+                            dow.getDisplayName(java.time.format.TextStyle.NARROW, Locale.getDefault()),
+                            color = palette.onBaseMuted,
+                            style = MaterialTheme.typography.labelSmall,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                val firstOffset = (month.atDay(1).dayOfWeek.value % 7) // Sunday=0
+                val cells: List<java.time.LocalDate?> = List(firstOffset) { null } + monthDays
+                cells.chunked(7).forEach { week ->
+                    Row(Modifier.fillMaxWidth()) {
+                        week.forEach { date ->
+                            Box(Modifier.weight(1f)) {
+                                if (date != null) {
+                                    val provided = providedByDate[date]
+                                    val outlookDay = outlookByDate[date]
+                                    val high = provided?.highC ?: outlookDay?.highC
+                                    val low = provided?.lowC ?: outlookDay?.lowC ?: high
+                                    val condition = provided?.condition ?: derivedCondition(outlookDay)
+                                    if (high != null && low != null && condition != null) {
+                                        val isToday = date == today
+                                        val cardShape = MaterialTheme.shapes.extraLarge
+                                        val dayLabel = if (provided != null) {
+                                            if (isToday) todayLabel else dayName(provided.dayMillis)
+                                        } else {
+                                            ""
+                                        }
+                                        Column(
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .clickable(enabled = provided != null) {
+                                                    HapticUtil.performVirtualKeyHaptic(view)
+                                                    val day = provided ?: return@clickable
+                                                    sheetHost?.open(
+                                                        ForecastSheetTarget.Day(
+                                                            day = day,
+                                                            dayLabel = dayLabel,
+                                                            lowLabel = WeatherFormat.temperature(day.lowC, unit),
+                                                            highLabel = WeatherFormat.temperature(day.highC, unit),
+                                                            details = dayDetails(context, day, units),
+                                                            key = "day_${day.dayMillis}",
+                                                            shape = cardShape,
+                                                        ),
+                                                    )
+                                                }
+                                                .padding(vertical = 4.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                        ) {
+                                            Box(
+                                                Modifier
+                                                    .clip(CircleShape)
+                                                    .background(if (isToday) palette.onBase else Color.Transparent)
+                                                    .padding(horizontal = 7.dp, vertical = 2.dp),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Text(
+                                                    date.dayOfMonth.toString(),
+                                                    color = if (isToday) palette.base else palette.onBase,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                )
+                                            }
+                                            WeatherIcon(condition, true, palette.accent, Modifier.padding(top = 2.dp).size(26.dp))
+                                            Text(
+                                                WeatherFormat.temperature(high, unit),
+                                                color = palette.onBase,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                            )
+                                            Text(
+                                                WeatherFormat.temperature(low, unit),
+                                                color = palette.onBaseMuted,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (week.size < 7) {
+                            repeat(7 - week.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
+            }
+        }
+        if (outlook != null) {
+            Text(
+                stringResource(R.string.monthly_outlook_note),
+                color = palette.onBaseMuted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+private fun derivedCondition(day: HistoryDay?): WeatherCondition? {
+    day ?: return null
+    val precip = day.precipitationMm ?: 0.0
+    return when {
+        precip > 1.0 && day.highC <= 1.0 -> WeatherCondition.SNOW
+        precip > 1.0 -> WeatherCondition.RAIN
+        precip > 0.1 -> WeatherCondition.DRIZZLE
+        else -> WeatherCondition.CLOUDY
+    }
+}
+
 @Composable
 private fun DailySection(days: List<DailyForecast>, units: WeatherUnits, palette: WeatherPalette) {
     val context = LocalContext.current

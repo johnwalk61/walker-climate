@@ -15,6 +15,7 @@ import com.walkerware.climate.data.repository.SettingsRepository
 enum class MainSection(val key: String, val iconRes: Int, val titleRes: Int, val shownByDefault: Boolean = true) {
     TREND("section_trend", R.drawable.rounded_show_chart_24, R.string.trend_title),
     HISTORY("section_history", R.drawable.rounded_history_24, R.string.day_trend_title),
+    MONTHLY("section_monthly", R.drawable.rounded_schedule_24, R.string.monthly_title),
     DETAILS("section_details", R.drawable.rounded_dashboard_24, R.string.section_details),
     ACTIVITIES("section_activities", R.drawable.rounded_directions_run_24, R.string.activity_title),
     RADAR("section_radar", R.drawable.rounded_radar_24, R.string.section_radar),
