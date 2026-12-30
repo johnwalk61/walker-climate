@@ -6,6 +6,7 @@ import com.walkerware.climate.weather.model.CityResult
 import com.walkerware.climate.weather.model.WeatherExtras
 import com.walkerware.climate.weather.model.DailyForecast
 import com.walkerware.climate.weather.model.HourlyForecast
+import com.walkerware.climate.weather.model.MinutelyPrecipitation
 import com.walkerware.climate.weather.model.WeatherAlert
 import com.walkerware.climate.weather.model.WeatherCondition
 import com.walkerware.climate.weather.model.WeatherLocation
@@ -25,8 +26,10 @@ class PirateWeatherProvider : WeatherProvider {
     override suspend fun fetch(location: WeatherLocation, apiKey: String?): WeatherSnapshot {
         val key = apiKey?.trim().orEmpty()
         if (key.isEmpty()) throw WeatherProviderException(WeatherProviderException.Reason.INVALID_KEY)
+        // v3 is served from the same endpoint/format for every key; version=2
+        // adds the post-Dark-Sky fields. Minutely is radar-based in v3.
         val url = "https://api.pirateweather.net/forecast/${ProviderHttp.encode(key)}/${location.latitude},${location.longitude}" +
-            "?units=si&exclude=minutely"
+            "?units=si&version=2"
         val json = JSONObject(ProviderHttp.get(url))
         val place = location.name?.let { it to "" } ?: ProviderHttp.reverseGeocode(location.latitude, location.longitude)
         return try {
@@ -63,6 +66,27 @@ class PirateWeatherProvider : WeatherProvider {
             }
         }
         val hourly = allHours.take(MAX_FORECAST_HOURS)
+
+        // PW minutely points are 1-minute precipIntensity rates (mm/h);
+        // aggregate into Climate's 15-minute slots (mm per slot).
+        val minutely = json.optJSONObject("minutely")?.optJSONArray("data")?.let { arr ->
+            if (arr.length() == 0) {
+                null
+            } else {
+                val buckets = sortedMapOf<Long, Double>()
+                for (i in 0 until arr.length()) {
+                    val p = arr.getJSONObject(i)
+                    val t = p.optLong("time", 0L)
+                    if (t <= 0L) continue
+                    val bucket = (t / 900L) * 900L
+                    buckets[bucket] = (buckets[bucket] ?: 0.0) + p.optDouble("precipIntensity", 0.0) / 60.0
+                }
+                buckets.entries
+                    .filter { it.key * 1000L + 900_000L > now }
+                    .map { MinutelyPrecipitation(it.key * 1000L, it.value) }
+                    .takeIf { it.isNotEmpty() }
+            }
+        }
 
         val alertArray = json.optJSONArray("alerts")
         val alerts = buildList {
@@ -116,6 +140,7 @@ class PirateWeatherProvider : WeatherProvider {
                 sunriseMillis = num(dailyToday, "sunriseTime")?.toLong()?.times(1000L),
                 sunsetMillis = num(dailyToday, "sunsetTime")?.toLong()?.times(1000L),
                 moonPhase = num(dailyToday, "moonPhase"),
+                minutely = minutely,
             ),
             daily = (0 until dailyArray.length()).map { i ->
                 val d = dailyArray.getJSONObject(i)
