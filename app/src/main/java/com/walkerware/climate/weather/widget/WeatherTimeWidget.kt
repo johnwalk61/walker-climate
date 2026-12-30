@@ -57,6 +57,7 @@ import kotlinx.coroutines.launch
 // the widget config screen can still change the strip per placed widget.
 class WeatherTimeWidget(
     private val defaultForecast: WidgetForecast = WidgetForecast.HOURLY,
+    private val skyline: Boolean = false,
 ) : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
     override val previewSizeMode = SizeMode.Responsive(
@@ -68,19 +69,21 @@ class WeatherTimeWidget(
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (!id.isHostedBy(context, WeatherTimeHourlyWidgetReceiver::class.java) &&
-            !id.isHostedBy(context, WeatherTimeDailyForecastWidgetReceiver::class.java)
+            !id.isHostedBy(context, WeatherTimeDailyForecastWidgetReceiver::class.java) &&
+            !id.isHostedBy(context, WeatherTimeHourlySkylineWidgetReceiver::class.java) &&
+            !id.isHostedBy(context, WeatherTimeDailySkylineWidgetReceiver::class.java)
         ) return
         WidgetHub.ensureLoaded(context, id)
         provideContent {
             GlanceTheme {
-                WeatherTimeWidgetRoot(defaultForecast)
+                WeatherTimeWidgetRoot(defaultForecast, skyline)
             }
         }
     }
 }
 
 @Composable
-private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast) {
+private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast, skyline: Boolean = false) {
     val context = LocalContext.current
     val glanceId = LocalGlanceId.current
     val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
@@ -98,6 +101,11 @@ private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast) {
     val forecast = if (forecastSetting == WidgetForecast.OFF) defaultForecast else forecastSetting
     val spacing = remember(revision, mode) { resolveSpacing(context, appWidgetId, mode) }
     val current = weather ?: return
+    val skylineScene = if (skyline) {
+        com.walkerware.climate.ui.features.weather.rememberLocationScene(current.snapshot)
+    } else {
+        null
+    }
     val data = remember(current, forecast) { weatherWidgetData(context, current, forecast) }
 
     val size = LocalSize.current
@@ -144,7 +152,7 @@ private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast) {
     val iconSize = (heroHeight * 0.60f).coerceIn(36.dp, 72.dp)
     WeatherWidgetUpdater.ConfirmResize()
 
-    WidgetSurface(mode, current) {
+    WidgetSurface(mode, current, skylineScene = skylineScene) {
         Column(
             modifier = GlanceModifier.fillMaxSize().padding(padding),
             verticalAlignment = Alignment.CenterVertically,
@@ -245,6 +253,36 @@ class WeatherTimeDailyForecastWidgetReceiver : WeatherWidgetProvider() {
     }
 }
 
+// Skyline variants: identical to the time widgets above, plus the location
+// skyline as a bottom layer in the ambient scenery.
+class WeatherTimeHourlySkylineWidgetReceiver : WeatherWidgetProvider() {
+    override val glanceAppWidget: GlanceAppWidget = WeatherTimeWidget(WidgetForecast.HOURLY, skyline = true)
+
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        WeatherTimeScheduler.schedule(context)
+    }
+
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        WeatherTimeScheduler.cancelIfUnused(context)
+    }
+}
+
+class WeatherTimeDailySkylineWidgetReceiver : WeatherWidgetProvider() {
+    override val glanceAppWidget: GlanceAppWidget = WeatherTimeWidget(WidgetForecast.DAILY, skyline = true)
+
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        WeatherTimeScheduler.schedule(context)
+    }
+
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        WeatherTimeScheduler.cancelIfUnused(context)
+    }
+}
+
 /**
  * Keeps the clock current: Glance widgets only repaint when told to, so a
  * per-minute alarm chain (re-anchored to each minute boundary) updates just
@@ -261,6 +299,8 @@ object WeatherTimeScheduler {
     private val receiverClasses = listOf(
         WeatherTimeHourlyWidgetReceiver::class.java,
         WeatherTimeDailyForecastWidgetReceiver::class.java,
+        WeatherTimeHourlySkylineWidgetReceiver::class.java,
+        WeatherTimeDailySkylineWidgetReceiver::class.java,
     )
 
     private fun pendingIntent(context: Context): PendingIntent {
@@ -335,6 +375,8 @@ object WeatherTimeScheduler {
      *  placed variant's default strip instead of swapping it. */
     fun widgetFor(receiver: Class<*>): WeatherTimeWidget = when (receiver) {
         WeatherTimeDailyForecastWidgetReceiver::class.java -> WeatherTimeWidget(WidgetForecast.DAILY)
+        WeatherTimeDailySkylineWidgetReceiver::class.java -> WeatherTimeWidget(WidgetForecast.DAILY, skyline = true)
+        WeatherTimeHourlySkylineWidgetReceiver::class.java -> WeatherTimeWidget(WidgetForecast.HOURLY, skyline = true)
         else -> WeatherTimeWidget(WidgetForecast.HOURLY)
     }
 

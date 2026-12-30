@@ -193,6 +193,9 @@
     <string name="widget_time_description">Clock on the left, temperature and hourly forecast</string>
     <string name="widget_time_daily_label" translatable="false">Time daily</string>
     <string name="widget_time_daily_description">Clock on the left, temperature and daily forecast</string>
+    <string name="widget_time_hourly_skyline_label" translatable="false">Hourly skyline</string>
+    <string name="widget_time_daily_skyline_label" translatable="false">Daily skyline</string>
+    <string name="widget_time_skyline_description">Clock on the left, temperature and forecast over the skyline</string>
     <string name="widget_hourly_label">Hourly forecast</string>
     <string name="widget_hourly_description">Hourly forecast that shows more hours as you widen it</string>
     <string name="widget_hourly_now">Now</string>

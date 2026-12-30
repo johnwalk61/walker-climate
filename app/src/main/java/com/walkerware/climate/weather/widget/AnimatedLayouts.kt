@@ -38,6 +38,8 @@ internal enum class AnimatedKind(private val receiver: Class<*>, val defaultBack
     AQI(AqiWidgetReceiver::class.java),
     TIME(WeatherTimeHourlyWidgetReceiver::class.java),
     TIME_DAILY(WeatherTimeDailyForecastWidgetReceiver::class.java),
+    TIME_SKYLINE(WeatherTimeHourlySkylineWidgetReceiver::class.java),
+    TIME_DAILY_SKYLINE(WeatherTimeDailySkylineWidgetReceiver::class.java),
     ;
 
     companion object {
@@ -102,8 +104,30 @@ internal suspend fun animatedScene(
             val fc = WidgetConfigStore(context).forecast(appWidgetId).takeUnless { it == WidgetForecast.OFF } ?: WidgetForecast.DAILY
             canvas.time(weatherWidgetData(context, weather, fc), weather.now)
         }
+        AnimatedKind.TIME_SKYLINE -> {
+            val fc = WidgetConfigStore(context).forecast(appWidgetId).takeUnless { it == WidgetForecast.OFF } ?: WidgetForecast.HOURLY
+            canvas.time(
+                weatherWidgetData(context, weather, fc), weather.now,
+                skylineScene = resolveSkylineScene(context, weather.snapshot),
+                skylineTint = skylineTintOf(context, weather),
+            )
+        }
+        AnimatedKind.TIME_DAILY_SKYLINE -> {
+            val fc = WidgetConfigStore(context).forecast(appWidgetId).takeUnless { it == WidgetForecast.OFF } ?: WidgetForecast.DAILY
+            canvas.time(
+                weatherWidgetData(context, weather, fc), weather.now,
+                skylineScene = resolveSkylineScene(context, weather.snapshot),
+                skylineTint = skylineTintOf(context, weather),
+            )
+        }
     }
     return AnimatedScene(mode, canvas.sprites)
+}
+
+private fun skylineTintOf(context: Context, weather: WidgetWeather): Int {
+    val base = com.walkerware.climate.ui.features.weather.WeatherPalette
+        .from(weather.snapshot, weather.now).base.toArgb()
+    return ColorUtils.setAlphaComponent(base, 210)
 }
 
 private class SpriteBuilder(
@@ -377,7 +401,20 @@ private class SpriteBuilder(
         add(caption, left + (innerPx - caption.width) / 2, top + areaHeight + 6f * density, 0.2f)
     }
 
-    fun time(data: WeatherWidgetData, nowMillis: Long) {
+    fun time(
+        data: WeatherWidgetData,
+        nowMillis: Long,
+        skylineScene: com.walkerware.climate.weather.scene.LocationScene? = null,
+        skylineTint: Int = 0,
+    ) {
+        // Skyline variants: location silhouette along the bottom, under the
+        // content sprites (drawn over the animated gradient, muted by tint).
+        if (skylineScene != null) {
+            val bmp = skylineBitmap(context, skylineScene, px(size.width).toInt().coerceAtLeast(1), skylineTint)
+            if (bmp != null) {
+                add(bmp, 0f, px(size.height) - bmp.height, 0f)
+            }
+        }
         // Forecast-column style hero (mirrors forecastOnly, whose documents animate on
         // hosts that render the previous hero-digit layout as stills): time + date on
         // the left, temperature/condition on the right, forecast strip below.

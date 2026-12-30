@@ -40,7 +40,9 @@ import com.walkerware.climate.ui.activities.MainActivity
 import com.walkerware.climate.data.repository.SettingsRepository
 import com.walkerware.climate.weather.effects.WeatherEffectLayer
 import com.walkerware.climate.weather.effects.WeatherEffectSpec
+import com.walkerware.climate.ui.features.weather.WeatherPalette
 import com.walkerware.climate.weather.icons.WeatherIconArt
+import com.walkerware.climate.weather.scene.LocationScene
 import com.walkerware.climate.weather.icons.WeatherIconPacks
 
 internal val WIDGET_CORNER: Dp = 28.dp
@@ -110,6 +112,7 @@ internal fun rememberWidgetWeather(): WidgetWeather? {
 internal fun WidgetSurface(
     mode: WidgetBackground,
     weather: WidgetWeather?,
+    skylineScene: LocationScene? = null,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -122,7 +125,14 @@ internal fun WidgetSurface(
     val translucent = mode == WidgetBackground.TRANSLUCENT_AMBIENT || WidgetConfigStore(context).translucentEnabled(appWidgetId)
     val fadeAlpha = if (translucent) WidgetConfigStore(context).translucentAlpha(appWidgetId) else 1f
     val ambient = if (mode == WidgetBackground.AMBIENT || mode == WidgetBackground.TRANSLUCENT_AMBIENT) {
-        remember(weather?.snapshot, weather?.now, weather?.timeOverride, weather?.effectSpec, size, mode, appWidgetId, fadeAlpha) {
+        remember(weather?.snapshot, weather?.now, weather?.timeOverride, weather?.effectSpec, size, mode, appWidgetId, fadeAlpha, skylineScene) {
+            val skylineBmp = skylineScene?.let { scene ->
+                val baseArgb = androidx.core.graphics.ColorUtils.setAlphaComponent(
+                    WeatherPalette.from(weather?.snapshot, weather?.now ?: System.currentTimeMillis(), weather?.timeOverride).base.toArgb(),
+                    210,
+                )
+                skylineBitmap(context, scene, (size.width.value * density).toInt().coerceAtLeast(1), baseArgb)
+            }
             val rendered = WidgetAmbientRenderer.render(
                 weather?.snapshot,
                 weather?.now ?: System.currentTimeMillis(),
@@ -132,6 +142,7 @@ internal fun WidgetSurface(
                 (size.height.value * density).toInt(),
                 WIDGET_CORNER.value * density,
                 density,
+                skyline = skylineBmp,
             ).let { it.faded(fadeAlpha) }
             // Same stamps as the animated path, so accumulation and the demo
             // watermark show whether or not this widget has Animate on.

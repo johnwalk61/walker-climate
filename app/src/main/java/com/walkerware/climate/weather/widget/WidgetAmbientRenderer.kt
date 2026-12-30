@@ -49,6 +49,7 @@ object WidgetAmbientRenderer {
         density: Float,
         drawSky: Boolean = true,
         drawBody: Boolean = true,
+        skyline: Bitmap? = null,
     ): Bitmap {
         val scale = min(1f, MAX_SIDE_PX.toFloat() / maxOf(widthPx, heightPx, 1))
         val w = (widthPx * scale).toInt().coerceAtLeast(1)
@@ -68,6 +69,13 @@ object WidgetAmbientRenderer {
             )
         }
         if (drawSky) canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), sky)
+
+        // Optional location skyline along the bottom, over the gradient.
+        skyline?.let { bmp ->
+            val destH = h * bmp.height.toFloat() / bmp.width.coerceAtLeast(1)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            canvas.drawBitmap(bmp, null, RectF(0f, h - destH, w.toFloat(), h.toFloat()), paint)
+        }
 
         val body = snapshot?.let { skyState(it, now) }?.let { (t, isSun) -> SkyPlace.at(w, h, t, isSun) }
         if (drawBody) body?.let { drawBody(canvas, w, h, it, snapshot.moonPhaseAt(now), density * scale) }
