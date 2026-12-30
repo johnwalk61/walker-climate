@@ -176,6 +176,7 @@ object ShizukuGrants {
             // Capsule (declared runtime perms in its manifest)
             "pm grant com.walker.walkercapsule android.permission.POST_NOTIFICATIONS",
             "pm grant com.walker.walkercapsule android.permission.READ_CALENDAR",
+            "pm grant com.walker.walkercapsule android.permission.READ_CONTACTS",
             "pm grant com.walker.walkercapsule android.permission.READ_CALL_LOG",
             "pm grant com.walker.walkercapsule android.permission.WRITE_CALL_LOG",
             "pm grant com.walker.walkercapsule android.permission.BLUETOOTH_CONNECT",
