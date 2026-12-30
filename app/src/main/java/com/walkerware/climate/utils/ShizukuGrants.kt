@@ -160,6 +160,11 @@ object ShizukuGrants {
             return@withContext Result.failure(IllegalStateException("Shizuku permission not granted"))
         }
         val pkg = context.packageName
+        // Grant-all covers every runtime permission declared by all Walker
+        // apps (Climate, Capsule com.walker.walkercapsule, FrigDroid
+        // com.walker.walkerfrigdroid) — keep in sync with all 3 manifests.
+        // Cross-app grants run mid-chain (`;`-joined): failures for a
+        // not-installed app don't abort, and our own grants end the list.
         val commands = listOf(
             "appops set $pkg POST_NOTIFICATION allow",
             "appops set $pkg SCHEDULE_EXACT_ALARM allow",
@@ -168,9 +173,24 @@ object ShizukuGrants {
             "appops set $pkg RUN_ANY_IN_BACKGROUND allow",
             "am set-standby-bucket $pkg active",
             "dumpsys deviceidle whitelist +$pkg",
+            // Capsule (declared runtime perms in its manifest)
+            "pm grant com.walker.walkercapsule android.permission.POST_NOTIFICATIONS",
+            "pm grant com.walker.walkercapsule android.permission.READ_CALENDAR",
+            "pm grant com.walker.walkercapsule android.permission.READ_CALL_LOG",
+            "pm grant com.walker.walkercapsule android.permission.WRITE_CALL_LOG",
+            "pm grant com.walker.walkercapsule android.permission.BLUETOOTH_CONNECT",
+            "pm grant com.walker.walkercapsule android.permission.ACCESS_LOCAL_NETWORK",
+            "pm grant com.walker.walkercapsule android.permission.WRITE_SECURE_SETTINGS",
+            "pm grant com.walker.walkercapsule com.walker.walkerclimate.permission.READ_WEATHER",
+            "appops set com.walker.walkercapsule POST_NOTIFICATION allow",
+            // FrigDroid (declared runtime perms in its manifest)
+            "pm grant com.walker.walkerfrigdroid android.permission.ACCESS_LOCAL_NETWORK",
+            "pm grant com.walker.walkerfrigdroid android.permission.RECORD_AUDIO",
+            "appops set com.walker.walkerfrigdroid REQUEST_INSTALL_PACKAGES allow",
             "pm grant $pkg android.permission.POST_NOTIFICATIONS",
             "pm grant $pkg android.permission.ACCESS_COARSE_LOCATION",
             "pm grant $pkg android.permission.ACCESS_FINE_LOCATION",
+            "pm grant $pkg android.permission.CAMERA",
             "pm grant $pkg android.permission.ACCESS_BACKGROUND_LOCATION"
         )
         runShell(commands.joinToString("; "))
