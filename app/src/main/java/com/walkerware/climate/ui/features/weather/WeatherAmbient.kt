@@ -82,6 +82,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.Text
 import android.text.format.DateFormat
@@ -575,11 +576,26 @@ internal fun AmbientBigScene(
                 }
                 val tempText = WeatherFormat.temperature(snapshot.tempC, presentation.units.temperature)
                 val density = LocalDensity.current
-                val fontSize = with(density) {
+                val provisional = with(density) {
                     minOf(maxWidth.toPx() * 0.5f / 4.6f, maxHeight.toPx() / 2.4f).toSp()
                 } * clockScale
+                val fontFamily = temperatureFont(70, if (nightBold) 600 else 200)
+                // Portrait halves can be too narrow for the provisional size
+                // (and clockScale may exceed 1): shrink both texts together
+                // until each fits its half. Landscape already fits (scale 1).
+                val measurer = rememberTextMeasurer()
+                val probeStyle = TextStyle(fontFamily = fontFamily, fontSize = provisional)
+                val tempW = measurer.measure(tempText, probeStyle, maxLines = 1, softWrap = false).size.width
+                val clockW = measurer.measure(clockText, probeStyle, maxLines = 1, softWrap = false).size.width
+                val availPx = with(density) { (maxWidth - SIDE_PADDING * 2).toPx() } / 2f
+                val fitScale = minOf(
+                    availPx / tempW.coerceAtLeast(1).toFloat(),
+                    availPx / clockW.coerceAtLeast(1).toFloat(),
+                    1f,
+                )
+                val fontSize = provisional * fitScale
                 val style = TextStyle(
-                    fontFamily = temperatureFont(70, if (nightBold) 600 else 200),
+                    fontFamily = fontFamily,
                     fontSize = fontSize,
                     lineHeight = fontSize * 0.86f,
                 )
