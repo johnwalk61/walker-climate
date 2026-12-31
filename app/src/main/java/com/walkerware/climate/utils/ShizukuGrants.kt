@@ -162,7 +162,8 @@ object ShizukuGrants {
         val pkg = context.packageName
         // Grant-all covers every runtime permission declared by all Walker
         // apps (Climate, Capsule com.walker.walkercapsule, FrigDroid
-        // com.walker.walkerfrigdroid) — keep in sync with all 3 manifests.
+        // com.walker.walkerfrigdroid, Walker Call Answer com.walker.callanswer)
+        // — keep in sync with all the manifests.
         // Cross-app grants run mid-chain (`;`-joined): failures for a
         // not-installed app don't abort, and our own grants end the list.
         val commands = listOf(
@@ -188,6 +189,17 @@ object ShizukuGrants {
             "pm grant com.walker.walkerfrigdroid android.permission.ACCESS_LOCAL_NETWORK",
             "pm grant com.walker.walkerfrigdroid android.permission.RECORD_AUDIO",
             "appops set com.walker.walkerfrigdroid REQUEST_INSTALL_PACKAGES allow",
+            // Walker Call Answer (declared runtime perms in its manifest)
+            "pm grant com.walker.callanswer android.permission.POST_NOTIFICATIONS",
+            "pm grant com.walker.callanswer android.permission.READ_PHONE_STATE",
+            "pm grant com.walker.callanswer android.permission.READ_CALL_LOG",
+            "pm grant com.walker.callanswer android.permission.READ_CONTACTS",
+            "pm grant com.walker.callanswer android.permission.READ_MEDIA_AUDIO",
+            "pm grant com.walker.callanswer android.permission.READ_EXTERNAL_STORAGE",
+            "pm grant com.walker.callanswer android.permission.WRITE_EXTERNAL_STORAGE",
+            "pm grant com.walker.callanswer android.permission.WRITE_SECURE_SETTINGS",
+            "appops set com.walker.callanswer POST_NOTIFICATION allow",
+            "appops set com.walker.callanswer REQUEST_INSTALL_PACKAGES allow",
             "pm grant $pkg android.permission.POST_NOTIFICATIONS",
             "pm grant $pkg android.permission.ACCESS_COARSE_LOCATION",
             "pm grant $pkg android.permission.ACCESS_FINE_LOCATION",
