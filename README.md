@@ -72,6 +72,10 @@ Launchers, widgets and watch apps can read the weather, forecast, warnings and i
 
 Apps that support Gadgetbridge's weather broadcast work too. Turn them on in Settings, under Location and sources.
 
+## Screensaver
+
+Two dream variants (Classic and Big temp + time) with a dozen sky scenes. Double-tap speaks the time and temperature plus a short weather brief — the in-app AI brief verbatim when cached, or a composed fallback (condition, wind, today's high/low; urgent alerts first) — switchable with the **AI brief / Full brief** pill at the top, beside a bright **DND** toggle (Priority mode, so your priority callers still get through). An optional seasonal particle layer (snow, petals, sun motes, leaves by season, with Capsule-style physics) drifts behind the clock, and the whole block slowly orbits ±12dp every few minutes to spare OLED panels from burn-in.
+
 ## Screenshots
 
 <table>
@@ -89,6 +93,8 @@ Apps that support Gadgetbridge's weather broadcast work too. Turn them on in Set
 <td><img width="240" alt="Overcast screenshot 11" src="docs/screenshots/11.jpg" /></td>
 <td><img width="240" alt="Overcast screenshot 12" src="docs/screenshots/12.jpg" /></td>
 <td><img width="240" alt="Overcast screenshot 13" src="docs/screenshots/13.jpg" /></td>
+<td><img width="240" alt="Walker Climate home with AI weather brief" src="docs/screenshots/14.jpg" /></td>
+<td><img width="240" alt="Walker Climate screensaver with DND and brief controls" src="docs/screenshots/15.jpg" /></td>
 </tr>
 <tr>
 <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
