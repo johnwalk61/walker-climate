@@ -423,6 +423,14 @@ internal fun AmbientWeatherScene(
 ) {
     val snapshot = presentation.snapshot
     val spec = presentation.effectSpec
+    val useAiBriefWarm = rememberUseAiBrief()
+    val warmContext = LocalContext.current
+    LaunchedEffect(snapshot?.updatedAt, useAiBriefWarm) {
+        val snap = snapshot ?: return@LaunchedEffect
+        if (useAiBriefWarm) {
+            runCatching { AiAdvisor.advise(warmContext, snap, presentation.units) }
+        }
+    }
     val minute by rememberMinuteClock()
     val speechContext = LocalContext.current
     // A slow drift keeps static text from sitting on the same pixels for hours.
@@ -560,6 +568,14 @@ internal fun AmbientBigScene(
 ) {
     val snapshot = presentation.snapshot
     val spec = presentation.effectSpec
+    val useAiBriefWarm = rememberUseAiBrief()
+    val warmContext = LocalContext.current
+    LaunchedEffect(snapshot?.updatedAt, useAiBriefWarm) {
+        val snap = snapshot ?: return@LaunchedEffect
+        if (useAiBriefWarm) {
+            runCatching { AiAdvisor.advise(warmContext, snap, presentation.units) }
+        }
+    }
     val minute by rememberMinuteClock()
     val speechContext = LocalContext.current
     val steps = Calendar.getInstance().apply { timeInMillis = minute }.get(Calendar.MINUTE) / 5
@@ -822,10 +838,12 @@ private fun DndToggleButton() {
                             )
                         }
                     } else {
+                        // Priority (not total silence): the user's system
+                        // DND priority rules for callers/apps still apply.
                         val target = if (dndOn) {
                             NotificationManager.INTERRUPTION_FILTER_ALL
                         } else {
-                            NotificationManager.INTERRUPTION_FILTER_NONE
+                            NotificationManager.INTERRUPTION_FILTER_PRIORITY
                         }
                         runCatching { manager.setInterruptionFilter(target) }
                         filter = runCatching { manager.currentInterruptionFilter }.getOrDefault(target)
@@ -869,6 +887,15 @@ private fun DndToggleButton() {
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun rememberUseAiBrief(): Boolean {
+    val context = LocalContext.current
+    return remember(context) {
+        context.getSharedPreferences("screensaver_speech", android.content.Context.MODE_PRIVATE)
+            .getBoolean("brief_ai", true)
     }
 }
 

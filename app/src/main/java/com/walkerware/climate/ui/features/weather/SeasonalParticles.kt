@@ -268,11 +268,15 @@ private class ParticleField(val effect: SeasonEffect) {
         }
         swayAmp[i] = rand(swayRanges[l][0], swayRanges[l][1]) * dp
         swayFreq[i] = rand(0.6f, 1.2f) + l * 0.25f
-        alpha[i] = if (effect == SeasonEffect.Sun) rand(0.10f, 0.28f) else rand(0.4f, 0.9f)
+        alpha[i] = when (effect) {
+            SeasonEffect.Sun -> rand(0.18f, 0.38f)
+            SeasonEffect.Snow -> rand(0.55f, 0.75f) + l * 0.15f
+            else -> rand(0.7f, 1f)
+        }
         radius[i] = when (effect) {
-            SeasonEffect.Snow -> rand(1f, 1.6f) + l * 0.8f
+            SeasonEffect.Snow -> rand(1.6f, 2.2f) + l * 1.1f
             SeasonEffect.Sun -> rand(5f, 8f) + l * 2.5f
-            else -> rand(2.6f, 3.4f) + l * 0.9f
+            else -> rand(3.2f, 4.2f) + l * 1.1f
         }
         aspect[i] = if (effect == SeasonEffect.Snow || effect == SeasonEffect.Sun) 1f else rand(0.5f, 0.65f)
         rotSpeed[i] = rand(25f, 80f) * (if (Random.nextFloat() < 0.5f) -1f else 1f)
@@ -383,7 +387,7 @@ private fun rememberPowerSave(context: Context): Boolean {
     return powerSave
 }
 
-private const val PARTICLES = 70
+private const val PARTICLES = 90
 private const val SOFT_SCALE = 2.4f
 private const val TILT_STRENGTH = 1f
 private const val TILT_FALL = 0.55f
