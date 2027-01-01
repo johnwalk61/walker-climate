@@ -793,7 +793,10 @@ private fun DndToggleButton() {
     val context = LocalContext.current
     val nm = remember(context) { context.getSystemService(NotificationManager::class.java) }
     var filter by remember(context) {
-        mutableIntStateOf(nm?.currentInterruptionFilter ?: NotificationManager.INTERRUPTION_FILTER_ALL)
+        mutableIntStateOf(
+            runCatching { nm?.currentInterruptionFilter }.getOrNull()
+                ?: NotificationManager.INTERRUPTION_FILTER_ALL
+        )
     }
     val dndOn = filter != NotificationManager.INTERRUPTION_FILTER_ALL
     val speechPrefs = remember(context) {
@@ -825,7 +828,7 @@ private fun DndToggleButton() {
                             NotificationManager.INTERRUPTION_FILTER_NONE
                         }
                         runCatching { manager.setInterruptionFilter(target) }
-                        filter = manager.currentInterruptionFilter
+                        filter = runCatching { manager.currentInterruptionFilter }.getOrDefault(target)
                     }
                 },
             ) {

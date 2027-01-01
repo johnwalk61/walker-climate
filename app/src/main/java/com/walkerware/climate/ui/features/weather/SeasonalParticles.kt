@@ -351,11 +351,17 @@ private fun softSprite(effect: SeasonEffect, alt: Boolean): ImageBitmap {
 
 @Suppress("DEPRECATION")
 private fun displayRotation(context: Context): Int =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        context.display.rotation
-    } else {
-        (context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay?.rotation
-    } ?: Surface.ROTATION_0
+    // The dream composition's context may not be display-associated
+    // (context.display throws there — measured crash, 2027-01-01). Tilt is
+    // a nicety; fall back to portrait rotation instead of dying.
+    runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            context.display.rotation
+        } else {
+            (context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay?.rotation
+                ?: Surface.ROTATION_0
+        }
+    }.getOrNull() ?: Surface.ROTATION_0
 
 @Composable
 private fun rememberPowerSave(context: Context): Boolean {
