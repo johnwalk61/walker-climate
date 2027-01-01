@@ -68,6 +68,10 @@ internal class AnimatedScene(
     val sprites: List<Sprite>,
     val effects: Boolean = true,
     val refresh: TapTarget? = null,
+    // Skyline kinds: ground accumulation must draw in front of the
+    // skyline sprite (which is opaque along the bottom edge), or the
+    // snow is only visible until the sprite's entrance animation lands.
+    val accumulationFront: Boolean = false,
 )
 
 internal suspend fun animatedScene(
@@ -121,7 +125,7 @@ internal suspend fun animatedScene(
             )
         }
     }
-    return AnimatedScene(mode, canvas.sprites)
+    return AnimatedScene(mode, canvas.sprites, accumulationFront = kind == AnimatedKind.TIME_SKYLINE || kind == AnimatedKind.TIME_DAILY_SKYLINE)
 }
 
 private fun skylineTintOf(context: Context, weather: WidgetWeather): Int {

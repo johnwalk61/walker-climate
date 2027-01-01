@@ -310,6 +310,8 @@
     <string name="wallpaper_set">Live wallpaper</string>
     <string name="wallpaper_smooth">Smooth animations</string>
     <string name="wallpaper_effects">Show weather effects</string>
+    <string name="funko_wallpaper">Funko on wallpaper</string>
+    <string name="funko_wallpaper_desc">Shows a large Funko on the live wallpaper wearing the outfit for the current feels-like temperature (plus a rain hat or trapper hat in wet or snowy weather). Updates whenever the weather changes.</string>
     <string name="wallpaper_description">Live weather for where you are</string>
     <string name="sky_now">Now</string>
     <string name="sky_events_title">Sky events</string>

@@ -85,6 +85,18 @@ internal fun ScreensaverSettingsUI() {
                 settings.setWallpaperEffectsEnabled(it)
             },
         )
+        var funkoWallpaper by remember { mutableStateOf(settings.isFunkoWallpaperEnabled()) }
+        IconToggleItem(
+            iconRes = R.drawable.rounded_heart_smile_24,
+            title = stringResource(R.string.funko_wallpaper),
+            description = stringResource(R.string.funko_wallpaper_desc),
+            isChecked = funkoWallpaper,
+            onCheckedChange = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                funkoWallpaper = it
+                settings.setFunkoWallpaperEnabled(it)
+            },
+        )
         var wallpaperSmooth by remember { mutableStateOf(settings.isWallpaperSmoothEnabled()) }
         IconToggleItem(
             iconRes = R.drawable.rounded_speed_24,

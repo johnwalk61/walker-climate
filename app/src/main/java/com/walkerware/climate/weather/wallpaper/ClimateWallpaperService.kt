@@ -7,7 +7,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.RectF
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -33,7 +36,10 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.lerp
 import androidx.core.content.ContextCompat
+import com.walkerware.climate.R
 import com.walkerware.climate.data.repository.SettingsRepository
+import com.walkerware.climate.ui.features.weather.rainHatWanted
+import com.walkerware.climate.ui.features.weather.snowHatWanted
 import com.walkerware.climate.ui.features.weather.WeatherPalette
 import com.walkerware.climate.ui.features.weather.atSkyTime
 import com.walkerware.climate.ui.features.weather.drawSkyBody
@@ -72,6 +78,8 @@ class ClimateWallpaperService : WallpaperService() {
         private val drawScope = CanvasDrawScope()
         private val density = Density(resources.displayMetrics.density)
         private val skyPaint = Paint()
+        private val bmpCache = mutableMapOf<Int, Bitmap>()
+        private val funkoPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         private val scenePaint = Paint()
         private val fadePaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
         private var realSnapshot: WeatherSnapshot? = null
@@ -307,6 +315,8 @@ class ClimateWallpaperService : WallpaperService() {
                 canvas.restore()
             }
 
+            presentation.snapshot?.let { drawFunko(canvas, it, width, height) }
+
             val t = (nanos - start) / 1_000_000_000f
             renderer.update(presentation.spec)
             canvas.save()
@@ -326,6 +336,64 @@ class ClimateWallpaperService : WallpaperService() {
             val effectsPivot = Offset(width / 2f, height / 2f)
             val onScreen = skyPivot + (anchor.offset - skyPivot) * lerp(SKY_START_SCALE, 1f, intro)
             return SunAnchor(effectsPivot + (onScreen - effectsPivot) / lerp(EFFECTS_START_SCALE, 1f, intro), anchor.strength)
+        }
+
+        private fun bmp(resId: Int): Bitmap =
+            bmpCache.getOrPut(resId) { BitmapFactory.decodeResource(resources, resId) }
+
+        // Large Funko dressed for the current weather, drawn when the
+        // "Funko on wallpaper" setting is on. Outfit bands and the
+        // warmth-slider offset mirror WhatToWearIcon; hats follow the
+        // same rain/snow triggers, with the approved fitted transforms
+        // (1.18x about the brim/fur-band pivots, trapper raised).
+        private fun drawFunko(canvas: Canvas, snapshot: WeatherSnapshot, width: Float, height: Float) {
+            if (!settings.isFunkoWallpaperEnabled()) return
+            val dressedFor = snapshot.feelsLikeC - settings.getOutfitTempOffsetC().toDouble()
+            val bandIdx = when {
+                dressedFor <= 4.0 -> 0
+                dressedFor <= 10.0 -> 1
+                dressedFor <= 16.0 -> 2
+                dressedFor <= 22.0 -> 3
+                dressedFor <= 26.0 -> 4
+                else -> 5
+            }
+            val garments = listOf(
+                R.drawable.clothing_parka, R.drawable.clothing_sweater, R.drawable.clothing_lightjacket,
+                R.drawable.clothing_tee, R.drawable.clothing_tank, 0,
+            )
+            val garmentRes = garments[bandIdx]
+            val baseRes = if (garmentRes == 0) R.drawable.clothing_bare else R.drawable.about_walker_plain
+            val figH = minOf(height * 0.60f, width * 0.66f * (1344f / 756f))
+            val figW = figH * (756f / 1344f)
+            val left = (width - figW) / 2f
+            val bottom = height * 0.92f
+            val top = bottom - figH
+            val rect = RectF(left, top, left + figW, bottom)
+            canvas.drawBitmap(bmp(baseRes), null, rect, funkoPaint)
+            if (garmentRes > 0) {
+                canvas.save()
+                canvas.scale(1.07f, 1.05f, left + figW / 2f, top + figH / 2f)
+                canvas.drawBitmap(bmp(garmentRes), null, rect, funkoPaint)
+                canvas.restore()
+            }
+            val showSnow = snowHatWanted(snapshot)
+            val showRain = rainHatWanted(snapshot) && !showSnow
+            if (showSnow) {
+                drawHat(canvas, bmp(R.drawable.hat_trapper), rect, 0.4987f, 0.2902f, 1.18f, -0.0448f * figH)
+            }
+            if (showRain) {
+                drawHat(canvas, bmp(R.drawable.hat_rain), rect, 0.4987f, 0.3199f, 1.18f, 0f)
+            }
+        }
+
+        private fun drawHat(canvas: Canvas, bitmap: Bitmap, rect: RectF, pivotX: Float, pivotY: Float, scale: Float, dy: Float) {
+            val px = rect.left + rect.width() * pivotX
+            val py = rect.top + rect.height() * pivotY
+            canvas.save()
+            canvas.translate(0f, dy)
+            canvas.scale(scale, scale, px, py)
+            canvas.drawBitmap(bitmap, null, rect, funkoPaint)
+            canvas.restore()
         }
 
         private fun drawScene(canvas: Canvas, drawable: Drawable, palette: WeatherPalette, width: Float, bottom: Float) {

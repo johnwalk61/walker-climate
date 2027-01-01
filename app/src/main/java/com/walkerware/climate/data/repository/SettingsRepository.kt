@@ -103,6 +103,7 @@ class SettingsRepository(
         const val KEY_ALERT_HAPTICS = "alert_haptics"
         const val KEY_WALLPAPER_SMOOTH = "wallpaper_smooth"
         const val KEY_WALLPAPER_EFFECTS = "wallpaper_effects"
+        const val KEY_FUNKO_WALLPAPER = "funko_wallpaper"
         const val KEY_LAST_RAIN_ALERT = "last_rain_alert"
         const val KEY_DEBUG_SIMULATED_WEATHER = "debug_simulated_weather"
         const val KEY_DEBUG_SIMULATED_ALERT = "debug_simulated_alert"
@@ -440,7 +441,9 @@ class SettingsRepository(
     fun isRainAlertEnabled(): Boolean = getBoolean(KEY_RAIN_ALERT, false)
     fun setRainAlertEnabled(enabled: Boolean) = putBoolean(KEY_RAIN_ALERT, enabled)
     fun isWallpaperEffectsEnabled(): Boolean = getBoolean(KEY_WALLPAPER_EFFECTS, true)
+    fun isFunkoWallpaperEnabled(): Boolean = getBoolean(KEY_FUNKO_WALLPAPER, false)
     fun setWallpaperEffectsEnabled(enabled: Boolean) = putBoolean(KEY_WALLPAPER_EFFECTS, enabled)
+    fun setFunkoWallpaperEnabled(enabled: Boolean) = putBoolean(KEY_FUNKO_WALLPAPER, enabled)
 
     fun isWallpaperSmoothEnabled(): Boolean = getBoolean(KEY_WALLPAPER_SMOOTH, false)
     fun setWallpaperSmoothEnabled(enabled: Boolean) = putBoolean(KEY_WALLPAPER_SMOOTH, enabled)

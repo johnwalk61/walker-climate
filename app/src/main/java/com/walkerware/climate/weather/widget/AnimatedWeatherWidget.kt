@@ -161,8 +161,11 @@ object AnimatedWeatherWidget {
             null
         }
         // Ambient modes stamp accumulation/watermark into the scenery weather layer (see scenery());
-        // plated modes draw them as separate bitmaps.
-        val accumulation = if (scenery == null) {
+        // plated modes draw them as separate bitmaps. Skyline kinds also get a
+        // separate bitmap drawn after the sprites (see below), so the snow
+        // stays in front of the skyline instead of flashing behind it while
+        // the sprite animates in.
+        val accumulation = if (scenery == null || scene.accumulationFront) {
             snowLayer?.let { accumulationBitmap((width / 2).coerceAtLeast(1), (height / 2).coerceAtLeast(1), density / 2f, snow = true, it.intensity, appWidgetId * 31 + daySeed()) }
                 ?: rain?.let { accumulationBitmap((width / 2).coerceAtLeast(1), (height / 2).coerceAtLeast(1), density / 2f, snow = false, it.intensity, appWidgetId * 17 + daySeed()) }
         } else {
@@ -190,11 +193,19 @@ object AnimatedWeatherWidget {
             scenery?.let { writer.drawScenery(it, width.toFloat(), height.toFloat()) }
             rain?.let { writer.drawRain(it, width.toFloat(), height.toFloat(), density, dropColor, appWidgetId * 31 + (System.currentTimeMillis() / 60_000L).toInt()) }
             snowLayer?.let { writer.drawSnow(it, width.toFloat(), height.toFloat(), density, dropColor, appWidgetId * 13 + (System.currentTimeMillis() / 60_000L).toInt()) }
-            accumulation?.let {
-                writer.rcPaint.setColor(android.graphics.Color.WHITE).setAlpha(1f).commit()
-                writer.drawBitmap(it, 0f, 0f, width.toFloat(), height.toFloat(), "")
+            if (!scene.accumulationFront) {
+                accumulation?.let {
+                    writer.rcPaint.setColor(android.graphics.Color.WHITE).setAlpha(1f).commit()
+                    writer.drawBitmap(it, 0f, 0f, width.toFloat(), height.toFloat(), "")
+                }
             }
             scene.sprites.forEach { writer.draw(it, density) }
+            if (scene.accumulationFront) {
+                accumulation?.let {
+                    writer.rcPaint.setColor(android.graphics.Color.WHITE).setAlpha(1f).commit()
+                    writer.drawBitmap(it, 0f, 0f, width.toFloat(), height.toFloat(), "")
+                }
+            }
             watermark?.let {
                 writer.rcPaint.setColor(android.graphics.Color.WHITE).setAlpha(1f).commit()
                 writer.drawBitmap(it, 0f, 0f, width.toFloat(), height.toFloat(), "")
