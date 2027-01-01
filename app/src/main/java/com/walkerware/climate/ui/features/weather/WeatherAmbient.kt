@@ -1,6 +1,13 @@
 package com.walkerware.climate.ui.features.weather
 
+import android.app.NotificationManager
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Bundle
@@ -17,6 +24,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
@@ -35,6 +43,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import com.walkerware.climate.R
+import com.walkerware.climate.weather.ai.AiAdvisor
 import com.walkerware.climate.weather.DemoMode
 import com.walkerware.climate.weather.WeatherFormat
 import com.walkerware.climate.weather.WeatherRepository
@@ -71,6 +80,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,6 +96,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Text
 import android.text.format.DateFormat
 import java.util.Date
@@ -445,7 +459,7 @@ internal fun AmbientWeatherScene(
                 .dismissOnTouch(onDismiss, onDoubleTapSpeak = {
                     ScreensaverSpeech.speak(
                         speechContext,
-                        screensaverSpeechText(speechContext, snapshot, presentation.units.temperature, minute),
+                        screensaverSpeechText(speechContext, snapshot, presentation.units, minute),
                     )
                 })
                 .then(if (timeline != null && !autoAnimate) Modifier.timelineGestures(timeline, scope, stepPx, onVerticalDrag = {}, onVerticalEnd = {}) else Modifier),
@@ -472,7 +486,13 @@ internal fun AmbientWeatherScene(
                         ambientAvailable(maxHeightPx, clockPx.intValue, if (forecastShown || timeline != null) forecastPx.intValue else 0, AMBIENT_TEXT_GAP.roundToPx())
                     }
                 }
-                Box(Modifier.fillMaxSize().offset(x = ((steps % 5) - 2).dp * 3, y = (((steps / 5) % 3) - 1).dp * 3)) {
+                val orbitX by animateDpAsState(
+                    ((steps % 5) - 2).dp * 6, tween(2500, easing = FastOutSlowInEasing), label = "orbitX",
+                )
+                val orbitY by animateDpAsState(
+                    (((steps / 5) % 3) - 1).dp * 6, tween(2500, easing = FastOutSlowInEasing), label = "orbitY",
+                )
+                Box(Modifier.fillMaxSize().offset(x = orbitX, y = orbitY)) {
                     Header(
                         snapshot,
                         presentation.units.temperature,
@@ -518,6 +538,7 @@ internal fun AmbientWeatherScene(
                     )
                 }
             }
+            DndToggleButton()
         }
     }
 }
@@ -555,7 +576,7 @@ internal fun AmbientBigScene(
                 .dismissOnTouch(onDismiss, onDoubleTapSpeak = {
                     ScreensaverSpeech.speak(
                         speechContext,
-                        screensaverSpeechText(speechContext, snapshot, presentation.units.temperature, minute),
+                        screensaverSpeechText(speechContext, snapshot, presentation.units, minute),
                     )
                 }),
         ) {
@@ -619,10 +640,16 @@ internal fun AmbientBigScene(
                     fontSize = fontSize,
                     lineHeight = fontSize * 0.86f,
                 )
+                val orbitX by animateDpAsState(
+                    ((steps % 5) - 2).dp * 6, tween(2500, easing = FastOutSlowInEasing), label = "orbitX",
+                )
+                val orbitY by animateDpAsState(
+                    (((steps / 5) % 3) - 1).dp * 6, tween(2500, easing = FastOutSlowInEasing), label = "orbitY",
+                )
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .offset(x = ((steps % 5) - 2).dp * 3, y = (((steps / 5) % 3) - 1).dp * 3),
+                        .offset(x = orbitX, y = orbitY),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (portrait) {
@@ -689,6 +716,7 @@ internal fun AmbientBigScene(
                     }
                 }
             }
+            DndToggleButton()
         }
     }
 }
@@ -748,15 +776,152 @@ private object ScreensaverSpeech {
     }
 }
 
+/**
+ * Bright pill at the top of the screensaver toggling Do Not Disturb.
+ * White bell + label on a dark scrim (solid accent when on) so it reads
+ * against any mood of sky; first tap without policy access opens the
+ * system DND-access settings.
+ */
+@Composable
+private fun DndToggleButton() {
+    val context = LocalContext.current
+    val nm = remember(context) { context.getSystemService(NotificationManager::class.java) }
+    var filter by remember(context) {
+        mutableIntStateOf(nm?.currentInterruptionFilter ?: NotificationManager.INTERRUPTION_FILTER_ALL)
+    }
+    val dndOn = filter != NotificationManager.INTERRUPTION_FILTER_ALL
+    val speechPrefs = remember(context) {
+        context.getSharedPreferences("screensaver_speech", android.content.Context.MODE_PRIVATE)
+    }
+    var useAiBrief by remember(context) { mutableStateOf(speechPrefs.getBoolean("brief_ai", true)) }
+    Box(Modifier.fillMaxWidth().padding(top = 14.dp), contentAlignment = Alignment.TopCenter) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = if (dndOn) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.55f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = if (dndOn) 0f else 0.7f)),
+                modifier = Modifier.clickable {
+                    val manager = nm ?: return@clickable
+                    if (!manager.isNotificationPolicyAccessGranted) {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    } else {
+                        val target = if (dndOn) {
+                            NotificationManager.INTERRUPTION_FILTER_ALL
+                        } else {
+                            NotificationManager.INTERRUPTION_FILTER_NONE
+                        }
+                        runCatching { manager.setInterruptionFilter(target) }
+                        filter = manager.currentInterruptionFilter
+                    }
+                },
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        painterResource(R.drawable.rounded_notifications_24),
+                        contentDescription = if (dndOn) "Do not disturb on" else "Do not disturb off",
+                        tint = if (dndOn) MaterialTheme.colorScheme.onPrimary else Color.White,
+                        modifier = Modifier.size(28.dp),
+                    )
+                    Text(
+                        "DND",
+                        color = if (dndOn) MaterialTheme.colorScheme.onPrimary else Color.White,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = if (useAiBrief) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.55f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = if (useAiBrief) 0f else 0.7f)),
+                modifier = Modifier.clickable {
+                    useAiBrief = !useAiBrief
+                    speechPrefs.edit().putBoolean("brief_ai", useAiBrief).apply()
+                },
+            ) {
+                Text(
+                    if (useAiBrief) "AI brief" else "Full brief",
+                    color = if (useAiBrief) MaterialTheme.colorScheme.onPrimary else Color.White,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            }
+        }
+    }
+}
+
 private fun screensaverSpeechText(
     context: Context,
     snapshot: WeatherSnapshot?,
-    unit: com.walkerware.climate.weather.TemperatureUnit,
+    units: com.walkerware.climate.weather.WeatherUnits,
     nowMillis: Long,
 ): String {
     val time = DateFormat.getTimeFormat(context).format(Date(nowMillis))
-    val base = "It's $time."
-    if (snapshot == null) return base
-    val temp = WeatherFormat.temperature(snapshot.tempC, unit).replace("°", " degrees")
-    return "$base Temperature $temp."
+    val parts = mutableListOf("It's $time.")
+    if (snapshot == null) return parts.joinToString(" ")
+    // An urgent alert comes first: it is the one thing the brief must not bury.
+    snapshot.activeAlerts(nowMillis).firstOrNull { it.isUrgent }?.let { alert ->
+        parts += "Weather alert: " + alert.headline.trim().trimEnd('.') + "."
+    }
+    fun degrees(celsius: Double): String =
+        WeatherFormat.temperature(celsius, units.temperature).replace("°", " degrees")
+    val tempSentence = StringBuilder("Temperature ").append(degrees(snapshot.tempC))
+    if (kotlin.math.abs(snapshot.feelsLikeC - snapshot.tempC) >= 2.0) {
+        tempSentence.append(", feels like ").append(degrees(snapshot.feelsLikeC))
+    }
+    parts += "$tempSentence."
+    // Same verbiage as the in-app brief when the advisor has one cached
+    // (and the screensaver brief toggle is on AI); otherwise the composed
+    // longer brief below.
+    val useAiBrief = context.getSharedPreferences("screensaver_speech", android.content.Context.MODE_PRIVATE)
+        .getBoolean("brief_ai", true)
+    val brief = if (useAiBrief) {
+        AiAdvisor.cached(context, snapshot, units)?.trim()?.trimEnd('.')
+    } else null
+    if (!brief.isNullOrBlank()) {
+        parts += "$brief."
+        return parts.joinToString(" ")
+    }
+    snapshot.conditionText.trim().takeIf { it.isNotBlank() }?.let { condition ->
+        parts += condition.replaceFirstChar { it.uppercase() }.trimEnd('.') + "."
+    }
+    if (snapshot.windKph > 1.0) {
+        val wind = StringBuilder("Wind ")
+        snapshot.extras?.windDirectionDeg?.let { degrees ->
+            wind.append(spokenCompass(degrees)).append(' ')
+        }
+        wind.append(WeatherFormat.wind(snapshot.windKph, units.wind, context))
+        val gust = snapshot.extras?.windGustKph
+        if (gust != null && gust >= snapshot.windKph + 10.0) {
+            wind.append(" gusting ").append(WeatherFormat.wind(gust, units.wind, context))
+        }
+        parts += "$wind."
+    }
+    parts += "High ${degrees(snapshot.todayHighC(nowMillis))}, low ${degrees(snapshot.todayLowC(nowMillis))}."
+    return parts.joinToString(" ")
+}
+
+/** Full compass names for speech (the display helper returns abbreviations). */
+private fun spokenCompass(degrees: Double): String {
+    val names = listOf(
+        "north", "north-northeast", "northeast", "east-northeast",
+        "east", "east-southeast", "southeast", "south-southeast",
+        "south", "south-southwest", "southwest", "west-southwest",
+        "west", "west-northwest", "northwest", "north-northwest",
+    )
+    val normalized = ((degrees % 360.0) + 360.0) % 360.0
+    return names[((normalized + 11.25) / 22.5).toInt() % 16]
 }

@@ -226,7 +226,8 @@ object ShizukuGrants {
             "pm grant $pkg android.permission.ACCESS_COARSE_LOCATION",
             "pm grant $pkg android.permission.ACCESS_FINE_LOCATION",
             "pm grant $pkg android.permission.CAMERA",
-            "pm grant $pkg android.permission.ACCESS_BACKGROUND_LOCATION"
+            "pm grant $pkg android.permission.ACCESS_BACKGROUND_LOCATION",
+            "pm grant $pkg android.permission.ACCESS_NOTIFICATION_POLICY"
         )
         runShell(commands.joinToString("; "))
     }
