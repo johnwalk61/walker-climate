@@ -6,6 +6,8 @@ import android.provider.Settings
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import android.content.Context
@@ -35,6 +37,8 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -72,6 +76,7 @@ import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
@@ -849,25 +854,28 @@ private object ScreensaverSpeech {
  * reads against any mood of sky.
  */
 @Composable
-internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, cycleIndex: Int? = null, scale: Float = 1f, tapToCycle: Boolean = false) {
+internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, cycleIndex: Int? = null, scale: Float = 1f, tapToCycle: Boolean = false, captionTemp: String? = null) {
     // Garment overlays are full-canvas cutouts matched to the plain
     // portrait's framing, so they layer pixel-aligned with no offsets.
     // On the screensaver, [cycleIndex] (advanced on every temp/time swap)
     // rotates through the outfits instead of following the temperature.
     // On the main page, [tapToCycle] rotates one outfit per second from a
-    // single tap, then returns to the temperature-correct one.
-    // Index 4 is the bare base portrait itself (the really-hot outfit:
-    // no garment overlay, base image swaps to the bare figure).
+    // single tap, then returns to the temperature-correct one; while
+    // cycling he "says" the temperature ([captionTemp]) in a comic
+    // speaking bubble floating right of his head, tail pointing in.
+    // Index 4 is the Scottish Saltire tank overlay (over the tank base);
+    // index 5 the bare figure (the really-hot outfit: base swaps to bare).
     val garments = listOf(
         R.drawable.clothing_parka, R.drawable.clothing_sweater, R.drawable.clothing_lightjacket,
-        R.drawable.clothing_tee, 0,
+        R.drawable.clothing_tee, R.drawable.clothing_tank, 0,
     )
     val bandIdx = when {
         feelsLikeC <= 4.0 -> 0
         feelsLikeC <= 10.0 -> 1
         feelsLikeC <= 16.0 -> 2
         feelsLikeC <= 22.0 -> 3
-        else -> 4
+        feelsLikeC <= 26.0 -> 4
+        else -> 5
     }
     var tapOverride by remember(bandIdx) { mutableStateOf<Int?>(null) }
     LaunchedEffect(tapOverride) {
@@ -876,11 +884,25 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
         val next = (cur + 1) % garments.size
         tapOverride = if (next == bandIdx) null else next
     }
-    val garment = garments[cycleIndex?.mod(garments.size) ?: tapOverride ?: bandIdx]
+    val shownIdx = cycleIndex?.mod(garments.size) ?: tapOverride ?: bandIdx
+    val garment = garments[shownIdx]
     val baseRes = if (garment == 0) R.drawable.clothing_bare else R.drawable.about_walker_plain
+    val bubbleText = if (captionTemp != null && tapOverride != null) {
+        when (shownIdx) {
+            0 -> "Brrr! $captionTemp"
+            1 -> "Cosy $captionTemp"
+            2 -> "Light jacket $captionTemp"
+            3 -> "T-shirt weather $captionTemp"
+            4 -> "Saltire tank $captionTemp!"
+            else -> "Bare $captionTemp!"
+        }
+    } else null
     Box(
         modifier
-            .size(width = (125f * scale).dp, height = (221f * scale).dp)
+            .size(
+                width = if (bubbleText != null) (272f * scale).dp else (125f * scale).dp,
+                height = (221f * scale).dp,
+            )
             .then(
                 if (tapToCycle) {
                     Modifier.clickable {
@@ -889,21 +911,64 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
                 } else Modifier,
             ),
     ) {
-        androidx.compose.foundation.Image(
-            painterResource(baseRes),
-            contentDescription = null,
-            modifier = Modifier.matchParentSize(),
-            contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
-        )
-        if (garment != 0) {
+        Box(Modifier.align(Alignment.Center).size(width = (125f * scale).dp, height = (221f * scale).dp)) {
             androidx.compose.foundation.Image(
-                painterResource(garment),
+                painterResource(baseRes),
                 contentDescription = null,
-                // Slightly oversized so sleeves cover the portrait's arms
-                // (the overlays were drawn for a slightly narrower pose).
-                modifier = Modifier.matchParentSize().graphicsLayer(scaleX = 1.07f, scaleY = 1.05f),
+                modifier = Modifier.matchParentSize(),
                 contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
             )
+            if (garment > 0) {
+                androidx.compose.foundation.Image(
+                    painterResource(garment),
+                    contentDescription = null,
+                    // Slightly oversized so sleeves cover the portrait's arms
+                    // (the overlays were drawn for a slightly narrower pose).
+                    modifier = Modifier.matchParentSize().graphicsLayer(scaleX = 1.07f, scaleY = 1.05f),
+                    contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                )
+            }
+        }
+        if (bubbleText != null) {
+            val ink = Color(0xFF1A1A1A)
+            Row(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(y = (14f * scale).dp)
+                    .widthIn(max = (152f * scale).dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // Pointy tail aimed left at his head, tucked under the
+                // bubble's left edge so it reads as coming from him.
+                Canvas(
+                    Modifier
+                        .size(width = (12f * scale).dp, height = (20f * scale).dp)
+                        .offset(x = (6f * scale).dp),
+                ) {
+                    val tail = Path().apply {
+                        moveTo(size.width, 0f)
+                        lineTo(size.width, size.height)
+                        lineTo(0f, size.height * 0.62f)
+                        close()
+                    }
+                    drawPath(tail, Color.White)
+                    drawPath(tail, ink, style = Stroke(width = 1.5.dp.toPx()))
+                }
+                Box(
+                    Modifier
+                        .background(Color.White, RoundedCornerShape(12.dp))
+                        .border(1.5.dp, ink, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                ) {
+                    Text(
+                        bubbleText,
+                        color = ink,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                    )
+                }
+            }
         }
     }
 }
