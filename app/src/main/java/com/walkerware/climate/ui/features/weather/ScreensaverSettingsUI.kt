@@ -40,6 +40,8 @@ import kotlin.math.roundToInt
 import com.walkerware.climate.utils.HapticUtil
 import com.walkerware.climate.weather.FeatureDemo
 import com.walkerware.climate.weather.wallpaper.ClimateWallpaperService
+import com.walkerware.climate.weather.TemperatureUnit
+import com.walkerware.climate.weather.WeatherUnits
 
 @Composable
 internal fun ScreensaverSettingsUI() {
@@ -56,6 +58,8 @@ internal fun ScreensaverSettingsUI() {
     var screensaverClockScale by remember { mutableStateOf(settings.getScreensaverClockScale()) }
     var screensaverStyle by remember { mutableIntStateOf(settings.getScreensaverStyle()) }
     var seasonalOverlay by remember { mutableStateOf(settings.isSeasonalOverlayEnabled()) }
+    var outfitOffset by remember { mutableIntStateOf(settings.getOutfitTempOffsetC()) }
+    val tempUnit = remember(settings) { WeatherUnits.from(settings).temperature }
 
     RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
         IconToggleItem(
@@ -159,6 +163,58 @@ internal fun ScreensaverSettingsUI() {
                 settings.setSeasonalOverlayEnabled(it)
             },
         )
+        val outfitDelta = if (tempUnit == TemperatureUnit.FAHRENHEIT) {
+            (outfitOffset * 9.0 / 5.0).roundToInt()
+        } else {
+            outfitOffset
+        }
+        val outfitLabel = when {
+            outfitOffset == 0 -> "Normal"
+            outfitOffset > 0 -> "Warmer +$outfitDelta\u00b0"
+            else -> "Lighter $outfitDelta\u00b0"
+        }
+        Text(
+            stringResource(R.string.outfit_warmth) + " \u00b7 " + outfitLabel,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+        )
+        Text(
+            stringResource(R.string.outfit_warmth_desc),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(start = 16.dp, top = 2.dp, end = 16.dp),
+        )
+        Slider(
+            value = outfitOffset.toFloat(),
+            onValueChange = {
+                val stepped = it.roundToInt().coerceIn(-5, 5)
+                if (stepped != outfitOffset) HapticUtil.performSliderHaptic(view)
+                outfitOffset = stepped
+                settings.setOutfitTempOffsetC(stepped)
+            },
+            onValueChangeFinished = { HapticUtil.performLightHaptic(view) },
+            valueRange = -5f..5f,
+            steps = 9,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceBright)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                stringResource(R.string.outfit_warmth_lighter),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Text(
+                stringResource(R.string.outfit_warmth_warmer),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
         IconToggleItem(
             iconRes = R.drawable.rounded_schedule_24,
             title = stringResource(R.string.screensaver_auto_animate),

@@ -869,12 +869,18 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
         R.drawable.clothing_parka, R.drawable.clothing_sweater, R.drawable.clothing_lightjacket,
         R.drawable.clothing_tee, R.drawable.clothing_tank, 0,
     )
+    // Outfit warmth slider (Settings): + shifts every band warmer
+    // (heavier outfits at the same feels-like), - lighter. Read on each
+    // composition so slider changes take effect without an app restart.
+    val outfitOffset = com.walkerware.climate.data.repository.SettingsRepository(LocalContext.current)
+        .getOutfitTempOffsetC().toDouble()
+    val dressedFor = feelsLikeC - outfitOffset
     val bandIdx = when {
-        feelsLikeC <= 4.0 -> 0
-        feelsLikeC <= 10.0 -> 1
-        feelsLikeC <= 16.0 -> 2
-        feelsLikeC <= 22.0 -> 3
-        feelsLikeC <= 26.0 -> 4
+        dressedFor <= 4.0 -> 0
+        dressedFor <= 10.0 -> 1
+        dressedFor <= 16.0 -> 2
+        dressedFor <= 22.0 -> 3
+        dressedFor <= 26.0 -> 4
         else -> 5
     }
     var tapOverride by remember(bandIdx) { mutableStateOf<Int?>(null) }

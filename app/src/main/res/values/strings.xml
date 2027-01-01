@@ -146,6 +146,10 @@
     <string name="island_show_rain">Show chance of rain</string>
     <string name="island_feels_like_short">Feels %1$s</string>
         <string name="screensaver_seasonal_overlay">Seasonal overlay</string>
+        <string name="outfit_warmth">Funko outfit warmth</string>
+        <string name="outfit_warmth_desc">Shifts every temperature band for the outfits of the Funko (main page and screensaver) all at once. Warmer means heavier outfits at the same temperature; lighter means fewer layers.</string>
+        <string name="outfit_warmth_lighter">Lighter outfits</string>
+        <string name="outfit_warmth_warmer">Warmer outfits</string>
     <string name="screensaver_show_forecast">Show forecast</string>
     <string name="weather_section_units">Units</string>
     <string name="weather_section_source">Source</string>
