@@ -1309,6 +1309,12 @@ fun WeatherScreen(
                                             .padding(bottom = 120.dp),
                                         verticalArrangement = Arrangement.spacedBy(20.dp),
                                     ) {
+                                        Box(
+                                            Modifier.fillMaxWidth().padding(horizontal = SIDE_PADDING),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            WhatToWearIcon(snapshot.feelsLikeC)
+                                        }
                                         WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING), onAsk = openAsk)
                                         AlertsSection(snapshot.activeAlerts(), palette, Modifier.padding(horizontal = SIDE_PADDING))
                                         NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))
@@ -1384,6 +1390,12 @@ fun WeatherScreen(
                                                     Modifier.onGloballyPositioned { leftFixedBottom.intValue = (it.positionInRoot().y + it.size.height).roundToInt() },
                                                     verticalArrangement = Arrangement.spacedBy(20.dp),
                                                 ) {
+                                                    Box(
+                                                        Modifier.fillMaxWidth().padding(horizontal = SIDE_PADDING),
+                                                        contentAlignment = Alignment.Center,
+                                                    ) {
+                                                        WhatToWearIcon(snapshot.feelsLikeC)
+                                                    }
                                                     WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING), onAsk = openAsk)
                                                     AlertsSection(snapshot.activeAlerts(), palette, Modifier.padding(horizontal = SIDE_PADDING))
                                                     NowcastBanner(snapshot, palette, Modifier.padding(horizontal = SIDE_PADDING))

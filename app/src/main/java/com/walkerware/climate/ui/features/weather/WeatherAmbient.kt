@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -547,13 +548,13 @@ internal fun AmbientWeatherScene(
                             }
                         },
                     )
-                }
-            }
-            if (snapshot != null) {
-                Box(
-                    Modifier.align(Alignment.TopCenter).padding(top = maxHeight * 0.30f),
-                ) {
-                    WhatToWearIcon(snapshot.feelsLikeC)
+                    if (snapshot != null) {
+                        Box(
+                            Modifier.align(Alignment.TopCenter).padding(top = with(LocalDensity.current) { maxHeightPx.toDp() * 0.30f }),
+                        ) {
+                            WhatToWearIcon(snapshot.feelsLikeC)
+                        }
+                    }
                 }
             }
             DndToggleButton()
@@ -677,20 +678,38 @@ internal fun AmbientBigScene(
                 )
                 // Landscape only: temp and time swap sides every 10 minutes
                 // (glide, not jump) so no glyph sits in one spot all night.
-                val swapped = !portrait && ((minute / 600_000L) % 2L) == 1L
+                val swapped = !portrait && ((minute / 300_000L) % 2L) == 1L
                 val halfInner = (maxWidth - SIDE_PADDING * 2) / 2
-                val tempShift by animateDpAsState(
-                    if (swapped) halfInner else 0.dp, tween(2500, easing = FastOutSlowInEasing), label = "tempSwap",
+                // Edge-hugging swap: texts wrap their glyphs, glide to the
+                // opposite edges (measured widths scaled by the fit), and
+                // flip alignment at the crossing midpoint so they hug the
+                // outer edge on whichever side they settle. One progress
+                // value drives shifts + flips + the outfit cycle window.
+                // Shifts derive from ACTUAL laid-out widths (captured via
+                // onSizeChanged below): measurer estimates drifted from the
+                // rendered glyphs and clipped the clock after a swap.
+                var rowWPx by remember { mutableIntStateOf(0) }
+                var tempWPxActual by remember { mutableIntStateOf(1) }
+                var clockWPxActual by remember { mutableIntStateOf(1) }
+                val swapT by androidx.compose.animation.core.animateFloatAsState(
+                    if (swapped) 1f else 0f, tween(5000, easing = FastOutSlowInEasing), label = "swapT",
                 )
-                val clockShift by animateDpAsState(
-                    if (swapped) -halfInner else 0.dp, tween(2500, easing = FastOutSlowInEasing), label = "clockSwap",
-                )
+                val tempShiftPx = (rowWPx - tempWPxActual) * swapT
+                val clockShiftPx = -(rowWPx - clockWPxActual) * swapT
+                val tempAlign = if (swapT > 0.5f) TextAlign.End else TextAlign.Start
+                val clockAlign = if (swapT > 0.5f) TextAlign.Start else TextAlign.End
+                val cyclingOutfit = swapT in 0.02f..0.98f
                 Box(
                     Modifier
                         .fillMaxSize()
                         .offset(x = orbitX, y = orbitY),
                     contentAlignment = Alignment.Center,
                 ) {
+                    if (snapshot != null) {
+                        Box(Modifier.align(Alignment.Center)) {
+                            WhatToWearIcon(snapshot.feelsLikeC, cycleIndex = if (cyclingOutfit) (minute / 300_000L).toInt() else null)
+                        }
+                    }
                     if (portrait) {
                         Column(
                             Modifier
@@ -726,6 +745,7 @@ internal fun AmbientBigScene(
                             Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = SIDE_PADDING)
+                                .onSizeChanged { rowWPx = it.width }
                                 .graphicsLayer {
                                     val reveal = stage(0.15f, 0.65f)
                                     alpha = reveal
@@ -739,25 +759,21 @@ internal fun AmbientBigScene(
                                 color = presentation.palette.onBase,
                                 maxLines = 1,
                                 softWrap = false,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.weight(1f).graphicsLayer { translationX = tempShift.toPx() },
+                                textAlign = tempAlign,
+                                modifier = Modifier.onSizeChanged { tempWPxActual = it.width }.graphicsLayer { translationX = tempShiftPx },
                             )
+                            Spacer(Modifier.weight(1f))
                             Text(
                                 clockText,
                                 style = style,
                                 color = presentation.palette.onBase,
                                 maxLines = 1,
                                 softWrap = false,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.weight(1f).graphicsLayer { translationX = clockShift.toPx() },
+                                textAlign = clockAlign,
+                                modifier = Modifier.onSizeChanged { clockWPxActual = it.width }.graphicsLayer { translationX = clockShiftPx },
                             )
                         }
                     }
-                }
-            }
-            if (snapshot != null) {
-                Box(Modifier.align(Alignment.Center)) {
-                    WhatToWearIcon(snapshot.feelsLikeC)
                 }
             }
             DndToggleButton()
@@ -833,29 +849,49 @@ private object ScreensaverSpeech {
  * reads against any mood of sky.
  */
 @Composable
-private fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier) {
-    val iconRes = when {
-        feelsLikeC <= -10.0 -> R.drawable.clothing_parka
-        feelsLikeC <= 0.0 -> R.drawable.clothing_coat
-        feelsLikeC <= 8.0 -> R.drawable.clothing_sweater
-        feelsLikeC <= 15.0 -> R.drawable.clothing_jacket
-        feelsLikeC <= 21.0 -> R.drawable.clothing_tshirt
-        else -> R.drawable.clothing_tank
-    }
-    Surface(
-        shape = androidx.compose.foundation.shape.CircleShape,
-        color = Color.Black.copy(alpha = 0.28f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
-        modifier = modifier.size(68.dp),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                painterResource(iconRes),
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(42.dp),
-            )
+internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, cycleIndex: Int? = null, scale: Float = 1f) {
+    // Garment overlays are full-canvas cutouts matched to the plain
+    // portrait's framing, so they layer pixel-aligned with no offsets.
+    // On the screensaver, [cycleIndex] (advanced on every temp/time swap)
+    // rotates through the outfits instead of following the temperature.
+    val garments = listOf(
+        R.drawable.clothing_parka, R.drawable.clothing_sweater, R.drawable.clothing_lightjacket,
+        R.drawable.clothing_tee, R.drawable.clothing_tank,
+    )
+    val garment = if (cycleIndex != null) {
+        garments[cycleIndex.mod(garments.size)]
+    } else {
+        when {
+            feelsLikeC <= 4.0 -> R.drawable.clothing_parka
+            feelsLikeC <= 10.0 -> R.drawable.clothing_sweater
+            feelsLikeC <= 16.0 -> R.drawable.clothing_lightjacket
+            feelsLikeC <= 22.0 -> R.drawable.clothing_tee
+            else -> R.drawable.clothing_tank
         }
+    }
+    Box(modifier.size(width = (125f * scale).dp, height = (221f * scale).dp)) {
+        androidx.compose.foundation.Image(
+            painterResource(R.drawable.about_walker_plain),
+            contentDescription = null,
+            modifier = Modifier.matchParentSize(),
+            contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+        )
+        androidx.compose.foundation.Image(
+            painterResource(garment),
+            contentDescription = null,
+            // Parka hood tucks down/back: slightly smaller and lower so the
+            // hood frames the shoulders instead of covering the head sides.
+            modifier = if (garment == R.drawable.clothing_parka) {
+                // Full-size like the others, nudged down so the hood sits
+                // lower behind the head instead of framing the face.
+                Modifier.matchParentSize().offset(y = 10.dp).graphicsLayer(scaleX = 1.07f, scaleY = 1.05f)
+            } else {
+                // Slightly oversized so sleeves cover the portrait's arms
+                // (the overlays were drawn for a slightly narrower pose).
+                Modifier.matchParentSize().graphicsLayer(scaleX = 1.07f, scaleY = 1.05f)
+            },
+            contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+        )
     }
 }
 
