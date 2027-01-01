@@ -849,49 +849,62 @@ private object ScreensaverSpeech {
  * reads against any mood of sky.
  */
 @Composable
-internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, cycleIndex: Int? = null, scale: Float = 1f) {
+internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, cycleIndex: Int? = null, scale: Float = 1f, tapToCycle: Boolean = false) {
     // Garment overlays are full-canvas cutouts matched to the plain
     // portrait's framing, so they layer pixel-aligned with no offsets.
     // On the screensaver, [cycleIndex] (advanced on every temp/time swap)
     // rotates through the outfits instead of following the temperature.
+    // On the main page, [tapToCycle] rotates one outfit per second from a
+    // single tap, then returns to the temperature-correct one.
+    // Index 4 is the bare base portrait itself (the really-hot outfit:
+    // no garment overlay, base image swaps to the bare figure).
     val garments = listOf(
         R.drawable.clothing_parka, R.drawable.clothing_sweater, R.drawable.clothing_lightjacket,
-        R.drawable.clothing_tee, R.drawable.clothing_tank,
+        R.drawable.clothing_tee, 0,
     )
-    val garment = if (cycleIndex != null) {
-        garments[cycleIndex.mod(garments.size)]
-    } else {
-        when {
-            feelsLikeC <= 4.0 -> R.drawable.clothing_parka
-            feelsLikeC <= 10.0 -> R.drawable.clothing_sweater
-            feelsLikeC <= 16.0 -> R.drawable.clothing_lightjacket
-            feelsLikeC <= 22.0 -> R.drawable.clothing_tee
-            else -> R.drawable.clothing_tank
-        }
+    val bandIdx = when {
+        feelsLikeC <= 4.0 -> 0
+        feelsLikeC <= 10.0 -> 1
+        feelsLikeC <= 16.0 -> 2
+        feelsLikeC <= 22.0 -> 3
+        else -> 4
     }
-    Box(modifier.size(width = (125f * scale).dp, height = (221f * scale).dp)) {
+    var tapOverride by remember(bandIdx) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(tapOverride) {
+        val cur = tapOverride ?: return@LaunchedEffect
+        kotlinx.coroutines.delay(1000)
+        val next = (cur + 1) % garments.size
+        tapOverride = if (next == bandIdx) null else next
+    }
+    val garment = garments[cycleIndex?.mod(garments.size) ?: tapOverride ?: bandIdx]
+    val baseRes = if (garment == 0) R.drawable.clothing_bare else R.drawable.about_walker_plain
+    Box(
+        modifier
+            .size(width = (125f * scale).dp, height = (221f * scale).dp)
+            .then(
+                if (tapToCycle) {
+                    Modifier.clickable {
+                        if (tapOverride == null) tapOverride = (bandIdx + 1) % garments.size
+                    }
+                } else Modifier,
+            ),
+    ) {
         androidx.compose.foundation.Image(
-            painterResource(R.drawable.about_walker_plain),
+            painterResource(baseRes),
             contentDescription = null,
             modifier = Modifier.matchParentSize(),
             contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
         )
-        androidx.compose.foundation.Image(
-            painterResource(garment),
-            contentDescription = null,
-            // Parka hood tucks down/back: slightly smaller and lower so the
-            // hood frames the shoulders instead of covering the head sides.
-            modifier = if (garment == R.drawable.clothing_parka) {
-                // Full-size like the others, nudged down so the hood sits
-                // lower behind the head instead of framing the face.
-                Modifier.matchParentSize().offset(y = 10.dp).graphicsLayer(scaleX = 1.07f, scaleY = 1.05f)
-            } else {
+        if (garment != 0) {
+            androidx.compose.foundation.Image(
+                painterResource(garment),
+                contentDescription = null,
                 // Slightly oversized so sleeves cover the portrait's arms
                 // (the overlays were drawn for a slightly narrower pose).
-                Modifier.matchParentSize().graphicsLayer(scaleX = 1.07f, scaleY = 1.05f)
-            },
-            contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
-        )
+                modifier = Modifier.matchParentSize().graphicsLayer(scaleX = 1.07f, scaleY = 1.05f),
+                contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+            )
+        }
     }
 }
 
