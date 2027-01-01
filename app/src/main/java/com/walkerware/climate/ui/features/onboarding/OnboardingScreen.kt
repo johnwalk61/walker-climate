@@ -1,6 +1,8 @@
 package com.walkerware.climate.ui.features.onboarding
 
 import android.Manifest
+import android.widget.Toast
+import com.walkerware.climate.utils.ShizukuGrants
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -187,6 +189,20 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     },
                     onAllowCamera = requestCamera,
                     onSearch = { showSheet = true },
+                    onShizukuGranted = {
+                        hasLocation = DeviceLocationSource.hasPermission(context)
+                        hasBackground = hasBackgroundLocation(context)
+                        hasNotifications = WeatherNotifications.canPost(context)
+                        hasCamera = hasCameraPermission(context)
+                        if (hasLocation) {
+                            settings.setWeatherLocationMode("device")
+                            pickedPlace = null
+                            scope.launch {
+                                WeatherRepository.clear(context)
+                                WeatherRepository.refresh(context, force = true)
+                            }
+                        }
+                    },
                     onBack = {
                         HapticUtil.performVirtualKeyHaptic(view)
                         step = OnboardingStep.WELCOME
@@ -347,8 +363,24 @@ private fun LocationStep(
     onSearch: () -> Unit,
     onBack: () -> Unit,
     onFinish: () -> Unit,
+    onShizukuGranted: () -> Unit,
 ) {
     val view = LocalView.current
+    val context = LocalContext.current
+    val shizukuScope = rememberCoroutineScope()
+    var shizukuBusy by remember { mutableStateOf(false) }
+    var shizukuDone by remember { mutableStateOf(false) }
+    fun shizukuReady(): Boolean = when {
+        !ShizukuGrants.isInstalled(context) -> {
+            Toast.makeText(context, R.string.shizuku_not_installed, Toast.LENGTH_SHORT).show(); false
+        }
+        !ShizukuGrants.isRunning() -> {
+            val msg = if (ShizukuGrants.recoverBinderByRestart(context)) R.string.shizuku_restarting else R.string.shizuku_not_running
+            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show(); false
+        }
+        !ShizukuGrants.hasPermission() -> { ShizukuGrants.requestPermission(context); false }
+        else -> true
+    }
     val ready = hasLocation || pickedPlace != null
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Column(
@@ -369,6 +401,51 @@ private fun LocationStep(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(24.dp))
+            if (!(hasLocation && hasBackground && hasNotifications && hasCamera)) {
+                RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            stringResource(R.string.shizuku_setup_title),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            stringResource(R.string.shizuku_setup_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Button(
+                            onClick = {
+                                HapticUtil.performVirtualKeyHaptic(view)
+                                if (shizukuReady()) {
+                                    shizukuScope.launch {
+                                        shizukuBusy = true
+                                        val result = ShizukuGrants.autoGrantSetup(context)
+                                        shizukuBusy = false
+                                        if (result.isSuccess) {
+                                            shizukuDone = true
+                                            onShizukuGranted()
+                                        }
+                                        Toast.makeText(
+                                            context,
+                                            if (result.isSuccess) R.string.shizuku_setup_done else R.string.shizuku_setup_failed,
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                    }
+                                }
+                            },
+                            enabled = !shizukuBusy,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            if (shizukuDone) {
+                                Icon(painterResource(R.drawable.rounded_check_24), contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                            }
+                            Text(stringResource(R.string.shizuku_grant_all))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
             RoundedCardContainer(modifier = Modifier.fillMaxWidth(), spacing = 2.dp, cornerRadius = 24.dp) {
                 PermissionCard(
                     iconRes = R.drawable.rounded_my_location_24,
