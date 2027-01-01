@@ -1313,7 +1313,7 @@ fun WeatherScreen(
                                             Modifier.fillMaxWidth().padding(horizontal = SIDE_PADDING),
                                             contentAlignment = Alignment.Center,
                                         ) {
-                                            WhatToWearIcon(snapshot.feelsLikeC, tapToCycle = true, captionTemp = WeatherFormat.temperature(snapshot.tempC, units.temperature))
+                                            WhatToWearIcon(snapshot.feelsLikeC, tapToCycle = true, captionTemp = WeatherFormat.temperature(snapshot.tempC, units.temperature), rainHat = rainHatWanted(snapshot), snowHat = snowHatWanted(snapshot))
                                         }
                                         WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING), onAsk = openAsk)
                                         AlertsSection(snapshot.activeAlerts(), palette, Modifier.padding(horizontal = SIDE_PADDING))
@@ -1394,7 +1394,7 @@ fun WeatherScreen(
                                                         Modifier.fillMaxWidth().padding(horizontal = SIDE_PADDING),
                                                         contentAlignment = Alignment.Center,
                                                     ) {
-                                                        WhatToWearIcon(snapshot.feelsLikeC, tapToCycle = true, captionTemp = WeatherFormat.temperature(snapshot.tempC, units.temperature))
+                                                        WhatToWearIcon(snapshot.feelsLikeC, tapToCycle = true, captionTemp = WeatherFormat.temperature(snapshot.tempC, units.temperature), rainHat = rainHatWanted(snapshot), snowHat = snowHatWanted(snapshot))
                                                     }
                                                     WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING), onAsk = openAsk)
                                                     AlertsSection(snapshot.activeAlerts(), palette, Modifier.padding(horizontal = SIDE_PADDING))
@@ -2220,7 +2220,9 @@ private fun CarouselItemScope.ForecastCarouselCard(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 // AccuWeather-style calendar: one grid per month over the detailed forecast
-// plus the 30-day seasonal outlook (temperatures/precip only beyond day 16).
+// of the active provider plus the ECMWF seasonal outlook filling in beyond
+// wherever the detailed forecast actually ends (the note below states the
+// real dates from the loaded data instead of a hardcoded horizon).
 private fun MonthlySection(snapshot: WeatherSnapshot, units: WeatherUnits, palette: WeatherPalette, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -2381,11 +2383,23 @@ private fun MonthlySection(snapshot: WeatherSnapshot, units: WeatherUnits, palet
             }
         }
         if (outlook != null) {
-            Text(
-                stringResource(R.string.monthly_outlook_note),
-                color = palette.onBaseMuted,
-                style = MaterialTheme.typography.bodySmall,
-            )
+            val dateFmt = java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+            val providedLast = providedByDate.keys.maxOrNull()
+            val outlookLast = outlookByDate.keys.maxOrNull()
+            val note = when {
+                providedLast != null && outlookLast != null ->
+                    stringResource(R.string.monthly_outlook_note, providedLast.format(dateFmt), outlookLast.format(dateFmt))
+                outlookLast != null ->
+                    stringResource(R.string.monthly_outlook_note_only, outlookLast.format(dateFmt))
+                else -> null
+            }
+            if (note != null) {
+                Text(
+                    note,
+                    color = palette.onBaseMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
     }
 }

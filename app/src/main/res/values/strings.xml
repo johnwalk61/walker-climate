@@ -29,7 +29,8 @@
     <string name="screensaver_brightness">Screen brightness</string>
     <string name="screensaver_brightness_desc">Left is dimmest (5%), right is brightest (60%).</string>
     <string name="monthly_title">Monthly</string>
-    <string name="monthly_outlook_note">Beyond the 16-day forecast, temperatures are a seasonal outlook estimate.</string>
+    <string name="monthly_outlook_note">Temperatures after %1$s are a seasonal outlook estimate (through %2$s).</string>
+    <string name="monthly_outlook_note_only">Temperatures are a seasonal outlook estimate (through %1$s).</string>
     <string name="screensaver_style">Screensaver style</string>
     <string name="screensaver_style_classic">Classic</string>
     <string name="screensaver_style_big">Big temp + time</string>

@@ -38,7 +38,9 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -116,6 +118,7 @@ import com.walkerware.climate.weather.effects.WeatherEffectLayer
 import com.walkerware.climate.weather.effects.WeatherEffectSpec
 import com.walkerware.climate.weather.effects.WeatherEffects
 import com.walkerware.climate.weather.model.WeatherSnapshot
+import com.walkerware.climate.weather.model.WeatherCondition
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.rememberCoroutineScope
@@ -557,7 +560,7 @@ internal fun AmbientWeatherScene(
                         Box(
                             Modifier.align(Alignment.TopCenter).padding(top = with(LocalDensity.current) { maxHeightPx.toDp() * 0.30f }),
                         ) {
-                            WhatToWearIcon(snapshot.feelsLikeC)
+                            WhatToWearIcon(snapshot.feelsLikeC, rainHat = rainHatWanted(snapshot), snowHat = snowHatWanted(snapshot))
                         }
                     }
                 }
@@ -712,7 +715,7 @@ internal fun AmbientBigScene(
                 ) {
                     if (snapshot != null) {
                         Box(Modifier.align(Alignment.Center)) {
-                            WhatToWearIcon(snapshot.feelsLikeC, cycleIndex = if (cyclingOutfit) (minute / 300_000L).toInt() else null)
+                            WhatToWearIcon(snapshot.feelsLikeC, cycleIndex = if (cyclingOutfit) (minute / 300_000L).toInt() else null, rainHat = rainHatWanted(snapshot), snowHat = snowHatWanted(snapshot))
                         }
                     }
                     if (portrait) {
@@ -853,8 +856,29 @@ private object ScreensaverSpeech {
  * jacket, t-shirt, tank top when hot. White on a soft dark disc so it
  * reads against any mood of sky.
  */
+/** Umbrella weather: precipitating now, or due within the next 3 hours. */
+internal fun rainHatWanted(snapshot: WeatherSnapshot): Boolean {
+    val wet = setOf(
+        WeatherCondition.DRIZZLE, WeatherCondition.RAIN, WeatherCondition.HEAVY_RAIN,
+        WeatherCondition.SLEET, WeatherCondition.HAIL, WeatherCondition.THUNDERSTORM,
+    )
+    if (snapshot.condition in wet) return true
+    val now = System.currentTimeMillis()
+    return snapshot.hourly
+        .filter { it.timeMillis > now - 3_600_000L && it.timeMillis <= now + 3 * 3_600_000L }
+        .any { it.condition in wet || it.chanceOfRain >= 60 }
+}
+
+internal fun snowHatWanted(snapshot: WeatherSnapshot): Boolean {
+    if (snapshot.condition == WeatherCondition.SNOW) return true
+    val now = System.currentTimeMillis()
+    return snapshot.hourly
+        .filter { it.timeMillis > now - 3_600_000L && it.timeMillis <= now + 3 * 3_600_000L }
+        .any { it.condition == WeatherCondition.SNOW }
+}
+
 @Composable
-internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, cycleIndex: Int? = null, scale: Float = 1f, tapToCycle: Boolean = false, captionTemp: String? = null) {
+internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, cycleIndex: Int? = null, scale: Float = 1f, tapToCycle: Boolean = false, captionTemp: String? = null, rainHat: Boolean = false, snowHat: Boolean = false) {
     // Garment overlays are full-canvas cutouts matched to the plain
     // portrait's framing, so they layer pixel-aligned with no offsets.
     // On the screensaver, [cycleIndex] (advanced on every temp/time swap)
@@ -884,23 +908,38 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
         else -> 5
     }
     var tapOverride by remember(bandIdx) { mutableStateOf<Int?>(null) }
+    // Tap-demo looks: the six garments, then a rain-hat look (sou'wester
+    // over the temperature outfit), then a trapper-hat look (over the
+    // parka), then back to the temperature-correct outfit.
+    val lookCount = if (tapToCycle) garments.size + 2 else garments.size
     LaunchedEffect(tapOverride) {
         val cur = tapOverride ?: return@LaunchedEffect
         kotlinx.coroutines.delay(1000)
-        val next = (cur + 1) % garments.size
+        val next = (cur + 1) % lookCount
         tapOverride = if (next == bandIdx) null else next
     }
-    val shownIdx = cycleIndex?.mod(garments.size) ?: tapOverride ?: bandIdx
+    val lookIdx = cycleIndex?.mod(garments.size) ?: tapOverride ?: bandIdx
+    val shownIdx = when (lookIdx) {
+        garments.size -> bandIdx
+        garments.size + 1 -> 0
+        else -> lookIdx
+    }
     val garment = garments[shownIdx]
+    val demoRain = tapToCycle && tapOverride == garments.size
+    val demoSnow = tapToCycle && tapOverride == garments.size + 1
+    val showSnowHat = demoSnow || snowHat
+    val showRainHat = (demoRain || rainHat) && !showSnowHat
     val baseRes = if (garment == 0) R.drawable.clothing_bare else R.drawable.about_walker_plain
     val bubbleText = if (captionTemp != null && tapOverride != null) {
-        when (shownIdx) {
+        when (lookIdx) {
             0 -> "Brrr! $captionTemp"
             1 -> "Cosy $captionTemp"
             2 -> "Light jacket $captionTemp"
             3 -> "T-shirt weather $captionTemp"
             4 -> "Saltire tank $captionTemp!"
-            else -> "Bare $captionTemp!"
+            5 -> "Bare $captionTemp!"
+            6 -> "Sou'wester! $captionTemp"
+            else -> "Trapper hat! $captionTemp"
         }
     } else null
     Box(
@@ -912,7 +951,7 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
             .then(
                 if (tapToCycle) {
                     Modifier.clickable {
-                        if (tapOverride == null) tapOverride = (bandIdx + 1) % garments.size
+                        if (tapOverride == null) tapOverride = (bandIdx + 1) % lookCount
                     }
                 } else Modifier,
             ),
@@ -931,6 +970,39 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
                     // Slightly oversized so sleeves cover the portrait's arms
                     // (the overlays were drawn for a slightly narrower pose).
                     modifier = Modifier.matchParentSize().graphicsLayer(scaleX = 1.07f, scaleY = 1.05f),
+                    contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                )
+            }
+            if (showRainHat) {
+                // User-supplied sou'wester rain hat overlay, row-warped
+                // to hug the head contour and scaled 1.18x about the
+                // brim line so it covers the glasses' temple arms.
+                androidx.compose.foundation.Image(
+                    painterResource(R.drawable.hat_rain),
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize()
+                        .graphicsLayer(
+                            transformOrigin = TransformOrigin(0.4987f, 0.3199f),
+                            scaleX = 1.18f,
+                            scaleY = 1.18f,
+                        ),
+                    contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                )
+            }
+            if (showSnowHat) {
+                // User-supplied trapper hat overlay, row-warped to hug
+                // the head contour and scaled 1.18x about the fur-band
+                // line, raised so the band clears the glasses.
+                androidx.compose.foundation.Image(
+                    painterResource(R.drawable.hat_trapper),
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize()
+                        .offset(y = (-9.9f * scale).dp)
+                        .graphicsLayer(
+                            transformOrigin = TransformOrigin(0.4987f, 0.2902f),
+                            scaleX = 1.18f,
+                            scaleY = 1.18f,
+                        ),
                     contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
                 )
             }
