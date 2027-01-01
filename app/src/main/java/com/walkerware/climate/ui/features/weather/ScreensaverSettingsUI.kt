@@ -55,6 +55,7 @@ internal fun ScreensaverSettingsUI() {
     var screensaverBrightness by remember { mutableStateOf(settings.getScreensaverBrightness()) }
     var screensaverClockScale by remember { mutableStateOf(settings.getScreensaverClockScale()) }
     var screensaverStyle by remember { mutableIntStateOf(settings.getScreensaverStyle()) }
+    var seasonalOverlay by remember { mutableStateOf(settings.isSeasonalOverlayEnabled()) }
 
     RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
         IconToggleItem(
@@ -146,6 +147,16 @@ internal fun ScreensaverSettingsUI() {
                 HapticUtil.performVirtualKeyHaptic(view)
                 ambientTimeline = it
                 settings.setAmbientTimelineEnabled(it)
+            },
+        )
+        IconToggleItem(
+            iconRes = R.drawable.rounded_ac_unit_24,
+            title = stringResource(R.string.screensaver_seasonal_overlay),
+            isChecked = seasonalOverlay,
+            onCheckedChange = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                seasonalOverlay = it
+                settings.setSeasonalOverlayEnabled(it)
             },
         )
         IconToggleItem(

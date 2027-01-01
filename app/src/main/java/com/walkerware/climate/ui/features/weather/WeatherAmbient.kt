@@ -474,6 +474,9 @@ internal fun AmbientWeatherScene(
                     snapshot?.let { skySunAnchor(it, presentation.clock(), Size(size.width, SKY_HEIGHT.toPx()), 1f, riseStage()) }
                 },
             )
+            if (rememberSeasonalOverlay()) {
+                SeasonalOverlay()
+            }
             if (snapshot != null) {
                 val maxHeightPx = this@BoxWithConstraints.constraints.maxHeight
                 val wantsForecast = showForecast && timeline == null
@@ -590,6 +593,9 @@ internal fun AmbientBigScene(
                     snapshot?.let { skySunAnchor(it, presentation.clock(), Size(size.width, SKY_HEIGHT.toPx()), 1f, riseStage()) }
                 },
             )
+            if (rememberSeasonalOverlay()) {
+                SeasonalOverlay()
+            }
             // At night the skyline tint is near-black on a near-black sky and
             // vanishes under the dim overlay. Big variant only: redraw the
             // scene with a lifted palette so it stays readable as a silhouette.
@@ -860,6 +866,14 @@ private fun DndToggleButton() {
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun rememberSeasonalOverlay(): Boolean {
+    val context = LocalContext.current
+    return remember(context) {
+        com.walkerware.climate.data.repository.SettingsRepository(context).isSeasonalOverlayEnabled()
     }
 }
 
