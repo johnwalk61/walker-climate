@@ -668,6 +668,16 @@ internal fun AmbientBigScene(
                 val orbitY by animateDpAsState(
                     (((steps / 5) % 3) - 1).dp * 6, tween(2500, easing = FastOutSlowInEasing), label = "orbitY",
                 )
+                // Landscape only: temp and time swap sides every 10 minutes
+                // (glide, not jump) so no glyph sits in one spot all night.
+                val swapped = !portrait && ((minute / 600_000L) % 2L) == 1L
+                val halfInner = (maxWidth - SIDE_PADDING * 2) / 2
+                val tempShift by animateDpAsState(
+                    if (swapped) halfInner else 0.dp, tween(2500, easing = FastOutSlowInEasing), label = "tempSwap",
+                )
+                val clockShift by animateDpAsState(
+                    if (swapped) -halfInner else 0.dp, tween(2500, easing = FastOutSlowInEasing), label = "clockSwap",
+                )
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -723,7 +733,7 @@ internal fun AmbientBigScene(
                                 maxLines = 1,
                                 softWrap = false,
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).graphicsLayer { translationX = tempShift.toPx() },
                             )
                             Text(
                                 clockText,
@@ -732,7 +742,7 @@ internal fun AmbientBigScene(
                                 maxLines = 1,
                                 softWrap = false,
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).graphicsLayer { translationX = clockShift.toPx() },
                             )
                         }
                     }

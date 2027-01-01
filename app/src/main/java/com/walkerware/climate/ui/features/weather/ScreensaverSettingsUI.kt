@@ -233,14 +233,14 @@ internal fun ScreensaverSettingsUI() {
             Slider(
                 value = screensaverBrightness,
                 onValueChange = {
-                    val stepped = ((it / 0.05f).roundToInt() * 0.05f).coerceIn(0.05f, 0.6f)
+                    val stepped = ((it / 0.05f).roundToInt() * 0.05f).coerceIn(0.05f, 0.9f)
                     if (stepped != screensaverBrightness) HapticUtil.performSliderHaptic(view)
                     screensaverBrightness = stepped
                     settings.setScreensaverBrightness(stepped)
                 },
                 onValueChangeFinished = { HapticUtil.performLightHaptic(view) },
-                valueRange = 0.05f..0.6f,
-                steps = 10,
+                valueRange = 0.05f..0.9f,
+                steps = 16,
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surfaceBright)

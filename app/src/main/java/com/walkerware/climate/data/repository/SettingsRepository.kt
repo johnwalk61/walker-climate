@@ -339,9 +339,9 @@ class SettingsRepository(
     fun setAmbientTimelineEnabled(enabled: Boolean) = putBoolean(KEY_AMBIENT_TIMELINE, enabled)
 
     fun isScreensaverAutoAnimateEnabled(): Boolean = getBoolean(KEY_SCREENSAVER_AUTO_ANIMATE, false)
-    fun isScreensaverAutoBrightnessEnabled(): Boolean = getBoolean(KEY_SCREENSAVER_AUTO_BRIGHTNESS, false)
+    fun isScreensaverAutoBrightnessEnabled(): Boolean = getBoolean(KEY_SCREENSAVER_AUTO_BRIGHTNESS, true)
     fun isScreensaverDimEnabled(): Boolean = getBoolean(KEY_SCREENSAVER_DIM_SCREEN, true)
-    fun getScreensaverBrightness(): Float = getInt(KEY_SCREENSAVER_BRIGHTNESS, 15).coerceIn(5, 60) / 100f
+    fun getScreensaverBrightness(): Float = getInt(KEY_SCREENSAVER_BRIGHTNESS, 15).coerceIn(5, 90) / 100f
     fun getScreensaverClockScale(): Float = getInt(KEY_SCREENSAVER_CLOCK_SCALE, 100).coerceIn(100, 300) / 100f
     /** 0 = classic, 1 = big temp+time. */
     fun getScreensaverStyle(): Int = getInt(KEY_SCREENSAVER_STYLE, 0).coerceIn(0, 1)
@@ -357,7 +357,7 @@ class SettingsRepository(
     fun setScreensaverAutoAnimateEnabled(enabled: Boolean) = putBoolean(KEY_SCREENSAVER_AUTO_ANIMATE, enabled)
     fun setScreensaverAutoBrightnessEnabled(enabled: Boolean) = putBoolean(KEY_SCREENSAVER_AUTO_BRIGHTNESS, enabled)
     fun setScreensaverDimEnabled(enabled: Boolean) = putBoolean(KEY_SCREENSAVER_DIM_SCREEN, enabled)
-    fun setScreensaverBrightness(value: Float) = putInt(KEY_SCREENSAVER_BRIGHTNESS, (value.coerceIn(0.05f, 0.6f) * 100).toInt())
+    fun setScreensaverBrightness(value: Float) = putInt(KEY_SCREENSAVER_BRIGHTNESS, (value.coerceIn(0.05f, 0.9f) * 100).toInt())
     fun setScreensaverClockScale(value: Float) = putInt(KEY_SCREENSAVER_CLOCK_SCALE, (value.coerceIn(1f, 3f) * 100).toInt())
     fun setScreensaverStyle(value: Int) = putInt(KEY_SCREENSAVER_STYLE, value.coerceIn(0, 1))
     fun setSeasonalOverlayEnabled(enabled: Boolean) = putBoolean(KEY_SEASONAL_OVERLAY, enabled)
