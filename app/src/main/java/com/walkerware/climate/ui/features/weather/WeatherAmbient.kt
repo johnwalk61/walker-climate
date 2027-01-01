@@ -549,6 +549,13 @@ internal fun AmbientWeatherScene(
                     )
                 }
             }
+            if (snapshot != null) {
+                Box(
+                    Modifier.align(Alignment.TopCenter).padding(top = maxHeight * 0.30f),
+                ) {
+                    WhatToWearIcon(snapshot.feelsLikeC)
+                }
+            }
             DndToggleButton()
         }
     }
@@ -748,6 +755,11 @@ internal fun AmbientBigScene(
                     }
                 }
             }
+            if (snapshot != null) {
+                Box(Modifier.align(Alignment.Center)) {
+                    WhatToWearIcon(snapshot.feelsLikeC)
+                }
+            }
             DndToggleButton()
         }
     }
@@ -814,6 +826,39 @@ private object ScreensaverSpeech {
  * against any mood of sky; first tap without policy access opens the
  * system DND-access settings.
  */
+/**
+ * Small what-to-wear picture for the screensaver centre, chosen by
+ * feels-like temperature: parka when cold, sweater when cool, light
+ * jacket, t-shirt, tank top when hot. White on a soft dark disc so it
+ * reads against any mood of sky.
+ */
+@Composable
+private fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier) {
+    val iconRes = when {
+        feelsLikeC <= -10.0 -> R.drawable.clothing_parka
+        feelsLikeC <= 0.0 -> R.drawable.clothing_coat
+        feelsLikeC <= 8.0 -> R.drawable.clothing_sweater
+        feelsLikeC <= 15.0 -> R.drawable.clothing_jacket
+        feelsLikeC <= 21.0 -> R.drawable.clothing_tshirt
+        else -> R.drawable.clothing_tank
+    }
+    Surface(
+        shape = androidx.compose.foundation.shape.CircleShape,
+        color = Color.Black.copy(alpha = 0.28f),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
+        modifier = modifier.size(68.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painterResource(iconRes),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(42.dp),
+            )
+        }
+    }
+}
+
 @Composable
 private fun DndToggleButton() {
     val context = LocalContext.current
