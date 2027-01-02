@@ -44,15 +44,6 @@ import androidx.core.content.ContextCompat
 import com.walkerware.climate.R
 import com.walkerware.climate.data.repository.SettingsRepository
 import com.walkerware.climate.ui.features.weather.KelvinHat
-import com.walkerware.climate.ui.features.weather.bonnetWanted
-import com.walkerware.climate.ui.features.weather.ballCapWanted
-import com.walkerware.climate.ui.features.weather.camoSunWanted
-import com.walkerware.climate.ui.features.weather.flatCapWanted
-import com.walkerware.climate.ui.features.weather.glengarryWanted
-import com.walkerware.climate.ui.features.weather.toqueWanted
-import com.walkerware.climate.ui.features.weather.giantsCapWanted
-import com.walkerware.climate.ui.features.weather.tilleyWanted
-import com.walkerware.climate.ui.features.weather.tweedCapWanted
 import com.walkerware.climate.ui.features.weather.rainHatWanted
 import com.walkerware.climate.ui.features.weather.snowHatWanted
 import com.walkerware.climate.ui.features.weather.WeatherPalette
@@ -122,6 +113,14 @@ class ClimateWallpaperService : WallpaperService() {
         private var hatAnimStart = -1L
         private var hatAnimFrom = KelvinHat.NONE
         private var hatAnimTo = KelvinHat.NONE
+        // Wallpaper casual-hat rotation (wallpaper only; the app and
+        // screensaver keep their 1-minute cycle): a new hat every
+        // 5 minutes, and a fresh shuffle on every unlock. Slots use the
+        // same 0..9 numbering as casualHatWanted().
+        private var wallpaperHatSlot = -1
+        private var wallpaperHatBlock = -1L
+        private var wallpaperHatSalt = 0L
+        private var lastUnlockHatRotateAt = 0L
         private val funkoPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         private val scenePaint = Paint()
         private val fadePaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
@@ -172,7 +171,50 @@ class ClimateWallpaperService : WallpaperService() {
         private fun checkLock(nanos: Long) {
             if (nanos - lockCheckedAt < LOCK_CHECK_NS) return
             lockCheckedAt = nanos
-            locked = keyguard?.isKeyguardLocked == true
+            val nowLocked = keyguard?.isKeyguardLocked == true
+            // Unlock transition -> Kelvin gets a fresh hat right away.
+            if (locked && !nowLocked) rotateHatForUnlock()
+            locked = nowLocked
+        }
+
+        private fun rotateHatForUnlock() {
+            val now = System.currentTimeMillis()
+            if (now - lastUnlockHatRotateAt < 1_500L) return
+            lastUnlockHatRotateAt = now
+            wallpaperHatSalt++
+            wallpaperHatBlock = now / 300_000L
+            wallpaperHatSlot = differentHatSlot(
+                wallpaperHatSlot,
+                now xor (wallpaperHatSalt * 2654435761L),
+            )
+        }
+
+        private fun seededHatSlot(block: Long, salt: Long): Int {
+            var s = block * 2654435761L + salt * 40503L + 1013904223L
+            s = s * 1664525L + 1013904223L
+            return ((s ushr 16) % 10L).toInt()
+        }
+
+        private fun differentHatSlot(prev: Int, seed: Long): Int {
+            val s = seed * 1664525L + 1013904223L
+            val offset = 1 + (((s ushr 16) % 9L).toInt())
+            return Math.floorMod(prev + offset, 10)
+        }
+
+        private fun wallpaperCasualSlot(): Int {
+            val now = System.currentTimeMillis()
+            val block = now / 300_000L
+            if (wallpaperHatSlot < 0) {
+                wallpaperHatBlock = block
+                wallpaperHatSlot = seededHatSlot(block, wallpaperHatSalt)
+            } else if (block != wallpaperHatBlock) {
+                wallpaperHatBlock = block
+                wallpaperHatSlot = differentHatSlot(
+                    wallpaperHatSlot,
+                    block xor (wallpaperHatSalt shl 32),
+                )
+            }
+            return wallpaperHatSlot
         }
 
         private fun advanceZoom(dt: Float) {
@@ -460,19 +502,22 @@ class ClimateWallpaperService : WallpaperService() {
             }
             val showSnow = snowHatWanted(snapshot)
             val showRain = rainHatWanted(snapshot) && !showSnow
+            // Wallpaper-only casual rotation: new hat every 5 minutes and
+            // on unlock (see wallpaperCasualSlot/rotateHatForUnlock).
+            val casualSlot = wallpaperCasualSlot()
             val targetHat = when {
                 showSnow -> KelvinHat.SNOW
                 showRain -> KelvinHat.RAIN
-                flatCapWanted() -> KelvinHat.FLAT_CAP
-                giantsCapWanted() -> KelvinHat.GIANTS_CAP
-                bonnetWanted() -> KelvinHat.BONNET
-                tilleyWanted() -> KelvinHat.TILLEY
-                glengarryWanted() -> KelvinHat.GLENGARRY
-                ballCapWanted() -> KelvinHat.BALL_CAP
-                camoSunWanted() -> KelvinHat.CAMO_SUN
-                tweedCapWanted() -> KelvinHat.TWEED_CAP
+                casualSlot == 0 -> KelvinHat.FLAT_CAP
+                casualSlot == 1 -> KelvinHat.GIANTS_CAP
+                casualSlot == 2 -> KelvinHat.BONNET
+                casualSlot == 3 -> KelvinHat.TILLEY
+                casualSlot == 4 -> KelvinHat.GLENGARRY
+                casualSlot == 5 -> KelvinHat.BALL_CAP
+                casualSlot == 7 -> KelvinHat.CAMO_SUN
+                casualSlot == 8 -> KelvinHat.TWEED_CAP
                 // Toque is puffer-only: only while band 0 is worn.
-                toqueWanted() && bandIdx == 0 -> KelvinHat.TOQUE
+                casualSlot == 6 && bandIdx == 0 -> KelvinHat.TOQUE
                 else -> KelvinHat.NONE
             }
             drawHatTransition(canvas, rect, targetHat)
