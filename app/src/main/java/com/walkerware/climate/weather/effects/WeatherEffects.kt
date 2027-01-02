@@ -321,13 +321,28 @@ class WeatherEffectsRenderer {
     private var spec: WeatherEffectSpec? = null
     private var clock = 0f
 
+    // Live-wallpaper tilt (device gravity, -1..1): rain leans with it, snow
+    // and hail pick up the same sideways drift the screensaver particles get.
+    @Volatile var tiltX: Float = 0f
+    @Volatile var tiltY: Float = 0.55f
+    @Volatile var tiltActive: Boolean = false
+
     fun update(next: WeatherEffectSpec) {
         if (next == spec) return
         reconcile(states, next, animateIn = spec != null, now = clock)
         spec = next
     }
 
-    fun draw(scope: DrawScope, t: Float, dt: Float, strength: Float, anchor: SunAnchor? = null) {
+    fun draw(
+        scope: DrawScope,
+        t: Float,
+        dt: Float,
+        strength: Float,
+        anchor: SunAnchor? = null,
+        tiltX: Float = this.tiltX,
+        tiltY: Float = this.tiltY,
+        tiltActive: Boolean = this.tiltActive,
+    ) {
         clock = t
         precipitationInk = Color.White
         advance(states, dt)
@@ -352,10 +367,11 @@ class WeatherEffectsRenderer {
                     is WeatherEffectLayer.Rain -> {
                         val target = state.layer as WeatherEffectLayer.Rain
                         val ratio = (0.12f + 0.2f * layer.intensity) / (0.12f + 0.2f * target.intensity)
-                        drawRain(state, target.copy(slant = layer.slant), t + state.timeOffset, fade * ratio, emptyList())
+                        val leaning = if (tiltActive) (layer.slant + tiltX * 0.35f).coerceIn(-0.9f, 0.9f) else layer.slant
+                        drawRain(state, target.copy(slant = leaning), t + state.timeOffset, fade * ratio, emptyList())
                     }
-                    is WeatherEffectLayer.Snow -> drawSnow(state, t, layer.intensity, fade, emptyList(), snowState)
-                    is WeatherEffectLayer.Hail -> drawHail(state, layer.intensity, t, fade)
+                    is WeatherEffectLayer.Snow -> drawSnow(state, t, layer.intensity, fade, emptyList(), snowState, tiltX = tiltX, tiltActive = tiltActive)
+                    is WeatherEffectLayer.Hail -> drawHail(state, layer.intensity, t, fade, tiltX = tiltX, tiltActive = tiltActive)
                     else -> Unit
                 }
             }
@@ -668,7 +684,7 @@ private fun ledgeFor(surfaces: List<RainSurface>, x: Float, depth: Int): Float {
     return found
 }
 
-private fun DrawScope.drawHail(state: LayerState, intensity: Float, t: Float, strength: Float) {
+private fun DrawScope.drawHail(state: LayerState, intensity: Float, t: Float, strength: Float, tiltX: Float = 0f, tiltActive: Boolean = false) {
     val field = state.field
     val w = size.width
     val h = size.height
@@ -678,7 +694,8 @@ private fun DrawScope.drawHail(state: LayerState, intensity: Float, t: Float, st
         val p = progress(field, i, fall, t)
         val cycle = cycleOf(field, i, fall, t)
         val y = p * fall.span - radius
-        drawCircle(precipitationInk.copy(alpha = (0.3f + 0.3f * intensity) * strength), radius, Offset(cycleX(i, cycle) * w, y))
+        val drift = if (tiltActive) tiltX * 115f * this.density * (y / h.coerceAtLeast(1f)) * 0.35f else 0f
+        drawCircle(precipitationInk.copy(alpha = (0.3f + 0.3f * intensity) * strength), radius, Offset(wrap(cycleX(i, cycle) * w + drift, w), y))
         for (c in cycle downTo cycle - 1) {
             val since = ((cycle - c) + p - fall.impact) / fall.cyclesPerSecond
             if (since < 0f || since > SPLASH_S || roll(i, c, SPLASH_SALT) >= HAIL_SPLASH_SHARE) continue
@@ -839,17 +856,21 @@ private fun DrawScope.drawSnow(
     strength: Float,
     surfaces: List<RainSurface>,
     state: SnowState,
+    tiltX: Float = 0f,
+    tiltActive: Boolean = false,
 ) {
     val field = layer.field
     val density = this.density
     drawGroundHaze(layer, SNOW_HAZE_ALPHA * intensity * strength)
     for (i in 0 until field.count) {
         val flake = flakeAt(field, i, t, size.width, size.height, density)
-        if (surfaces.isNotEmpty()) {
-            val ledge = ledgeFor(surfaces, flake.x, surfaceDepth(i, flake.cycle))
-            if (ledge != Float.MAX_VALUE && flake.y + flake.radius > ledge) continue
-        }
-        drawCircle(precipitationInk.copy(alpha = (0.25f + 0.35f * intensity) * strength), flake.radius, Offset(flake.x, flake.y))
+        // Tilt drift, same rate the screensaver seasonal field uses, so
+        // flakes slide sideways as the phone moves and settle back upright.
+        val drift = if (tiltActive) tiltX * 115f * density * (flake.y / size.height.coerceAtLeast(1f)) * 0.6f else 0f
+        val drawX = wrap(flake.x + drift, size.width)
+        val ledge = if (surfaces.isNotEmpty()) ledgeFor(surfaces, drawX, surfaceDepth(i, flake.cycle)) else Float.MAX_VALUE
+        if (ledge != Float.MAX_VALUE && flake.y + flake.radius > ledge) continue
+        drawCircle(precipitationInk.copy(alpha = (0.25f + 0.35f * intensity) * strength), flake.radius, Offset(drawX, flake.y))
     }
     for (surface in surfaces) {
         val pile = state.piles[surface.key] ?: continue

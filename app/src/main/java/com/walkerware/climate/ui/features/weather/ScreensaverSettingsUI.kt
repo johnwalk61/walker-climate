@@ -40,6 +40,7 @@ import kotlin.math.roundToInt
 import com.walkerware.climate.utils.HapticUtil
 import com.walkerware.climate.weather.FeatureDemo
 import com.walkerware.climate.weather.wallpaper.ClimateWallpaperService
+import com.walkerware.climate.ui.activities.ScreensaverPreviewActivity
 import com.walkerware.climate.weather.TemperatureUnit
 import com.walkerware.climate.weather.WeatherUnits
 
@@ -59,6 +60,7 @@ internal fun ScreensaverSettingsUI() {
     var screensaverStyle by remember { mutableIntStateOf(settings.getScreensaverStyle()) }
     var seasonalOverlay by remember { mutableStateOf(settings.isSeasonalOverlayEnabled()) }
     var outfitOffset by remember { mutableIntStateOf(settings.getOutfitTempOffsetC()) }
+    var funkoTrousers by remember { mutableStateOf(settings.isFunkoTrousers()) }
     val tempUnit = remember(settings) { WeatherUnits.from(settings).temperature }
 
     RoundedCardContainer(spacing = 2.dp, cornerRadius = 24.dp) {
@@ -146,6 +148,16 @@ internal fun ScreensaverSettingsUI() {
             )
         }
         IconToggleItem(
+            iconRes = R.drawable.rounded_play_arrow_24,
+            title = stringResource(R.string.screensaver_preview),
+            description = stringResource(R.string.screensaver_preview_desc),
+            showToggle = false,
+            onClick = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                runCatching { context.startActivity(Intent(context, ScreensaverPreviewActivity::class.java)) }
+            },
+        )
+        IconToggleItem(
             iconRes = R.drawable.rounded_dashboard_24,
             title = stringResource(R.string.screensaver_show_forecast),
             isChecked = ambientForecast,
@@ -225,6 +237,40 @@ internal fun ScreensaverSettingsUI() {
                 stringResource(R.string.outfit_warmth_warmer),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        Text(
+            stringResource(R.string.funko_bottoms),
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+        )
+        Text(
+            stringResource(R.string.funko_bottoms_desc),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(start = 16.dp, top = 2.dp, end = 16.dp),
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FilterChip(
+                selected = !funkoTrousers,
+                onClick = {
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    funkoTrousers = false
+                    settings.setFunkoTrousers(false)
+                },
+                label = { Text(stringResource(R.string.funko_bottoms_kilt)) },
+            )
+            FilterChip(
+                selected = funkoTrousers,
+                onClick = {
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    funkoTrousers = true
+                    settings.setFunkoTrousers(true)
+                },
+                label = { Text(stringResource(R.string.funko_bottoms_trousers)) },
             )
         }
         IconToggleItem(

@@ -44,13 +44,19 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.walkerware.climate.ui.theme.SystemFontState
+import com.walkerware.climate.weather.scene.LocationScene
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.runtime.compositionLocalOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+
+// Skyline scene for the static (non-animated) render, resolved in
+// provideGlance before composition (see WeatherTimeWidget.provideGlance).
+internal val LocalWidgetSkylineScene = compositionLocalOf<LocationScene?> { null }
 
 // A copy of the standard weather widget with the arrangement flipped:
 // clock on the left, temperature on the right, forecast strip below when
@@ -75,9 +81,22 @@ class WeatherTimeWidget(
             !id.isHostedBy(context, WeatherTimeDailySkylineWidgetReceiver::class.java)
         ) return
         WidgetHub.ensureLoaded(context, id)
+        // Resolve the skyline scene up front, like the animated path does:
+        // resolving it inside the composition (produceState) raced the
+        // Glance snapshot, so static skyline widgets rendered without it.
+        val resolvedSkyline = if (skyline) {
+            val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
+            val location = widgetLocation(context, id)
+            val snapshot = WidgetHub.weather.value[location.key]?.snapshot
+            resolveSkylineScene(context, snapshot)
+        } else null
         provideContent {
             GlanceTheme {
-                WeatherTimeWidgetRoot(defaultForecast, skyline)
+                androidx.compose.runtime.CompositionLocalProvider(
+                    LocalWidgetSkylineScene provides resolvedSkyline,
+                ) {
+                    WeatherTimeWidgetRoot(defaultForecast, skyline)
+                }
             }
         }
     }
@@ -102,11 +121,7 @@ private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast, skyline: Bool
     val forecast = if (forecastSetting == WidgetForecast.OFF) defaultForecast else forecastSetting
     val spacing = remember(revision, mode) { resolveSpacing(context, appWidgetId, mode) }
     val current = weather ?: return
-    val skylineScene = if (skyline) {
-        com.walkerware.climate.ui.features.weather.rememberLocationScene(current.snapshot, context)
-    } else {
-        null
-    }
+    val skylineScene = if (skyline) LocalWidgetSkylineScene.current else null
     val data = remember(current, forecast) { weatherWidgetData(context, current, forecast) }
 
     val size = LocalSize.current

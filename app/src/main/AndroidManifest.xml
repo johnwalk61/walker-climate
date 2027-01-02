@@ -72,6 +72,14 @@
         </activity-alias>
 
         <activity
+            android:name=".ui.activities.ScreensaverPreviewActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
+            android:exported="false"
+            android:label="@string/screensaver_preview_title"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.Climate" />
+
+        <activity
             android:name=".ui.activities.WeatherWidgetConfigActivity"
             android:exported="true"
             android:label="@string/widget_config_title"

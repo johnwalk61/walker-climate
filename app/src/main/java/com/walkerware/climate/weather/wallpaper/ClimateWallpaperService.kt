@@ -18,6 +18,11 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.view.Surface
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -38,6 +43,8 @@ import androidx.compose.ui.util.lerp
 import androidx.core.content.ContextCompat
 import com.walkerware.climate.R
 import com.walkerware.climate.data.repository.SettingsRepository
+import com.walkerware.climate.ui.features.weather.flatCapWanted
+import com.walkerware.climate.ui.features.weather.giantsCapWanted
 import com.walkerware.climate.ui.features.weather.rainHatWanted
 import com.walkerware.climate.ui.features.weather.snowHatWanted
 import com.walkerware.climate.ui.features.weather.WeatherPalette
@@ -75,6 +82,29 @@ class ClimateWallpaperService : WallpaperService() {
         private val handler = Handler(Looper.getMainLooper())
         private val settings = SettingsRepository(applicationContext)
         private val renderer = WeatherEffectsRenderer()
+        // Device tilt for precipitation physics (same smoothing/rotation
+        // handling as the screensaver SeasonalOverlay).
+        private var tiltRotation = Surface.ROTATION_0
+        private var tiltSensor: Sensor? = null
+        private val tiltListener = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent) {
+                val rawX = event.values.getOrElse(0) { 0f }
+                val rawY = event.values.getOrElse(1) { 0f }
+                val (ax, ay) = when (tiltRotation) {
+                    Surface.ROTATION_90 -> -rawY to rawX
+                    Surface.ROTATION_180 -> -rawX to -rawY
+                    Surface.ROTATION_270 -> rawY to -rawX
+                    else -> rawX to rawY
+                }
+                var nx = (-ax * 0.102f).coerceIn(-1f, 1f)
+                var ny = (ay * 0.102f).coerceIn(-1f, 1f)
+                if (kotlin.math.abs(nx) < 0.06f) nx = 0f
+                if (kotlin.math.abs(nx) < 0.15f && kotlin.math.abs(ny) < 0.25f) ny = 0.55f
+                renderer.tiltX = renderer.tiltX * 0.82f + nx * 0.18f
+                renderer.tiltY = renderer.tiltY * 0.82f + ny * 0.18f
+            }
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+        }
         private val drawScope = CanvasDrawScope()
         private val density = Density(resources.displayMetrics.density)
         private val skyPaint = Paint()
@@ -154,6 +184,25 @@ class ClimateWallpaperService : WallpaperService() {
             override fun onReceive(context: Context, intent: Intent) = reportColors()
         }
 
+        private fun startTilt() {
+            val manager = applicationContext.getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return
+            val sensor = manager.getDefaultSensor(Sensor.TYPE_GRAVITY)
+                ?: manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
+            tiltSensor = sensor
+            tiltRotation = runCatching {
+                @Suppress("DEPRECATION") applicationContext.getSystemService(android.view.WindowManager::class.java)?.defaultDisplay?.rotation
+            }.getOrNull() ?: Surface.ROTATION_0
+            manager.registerListener(tiltListener, sensor, SensorManager.SENSOR_DELAY_UI)
+            renderer.tiltActive = true
+        }
+
+        private fun stopTilt() {
+            val manager = applicationContext.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+            manager?.unregisterListener(tiltListener)
+            tiltSensor = null
+            renderer.tiltActive = false
+        }
+
         override fun onCreate(surfaceHolder: SurfaceHolder) {
             super.onCreate(surfaceHolder)
             ContextCompat.registerReceiver(applicationContext, screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
@@ -213,10 +262,14 @@ class ClimateWallpaperService : WallpaperService() {
             if (visible) {
                 lastFrame = 0L
                 lockCheckedAt = 0L
+                startTilt()
                 handler.post(frame)
-            } else if (power?.isInteractive == false) {
-                zoom = 0f
-                zoomVelocity = 0f
+            } else {
+                stopTilt()
+                if (power?.isInteractive == false) {
+                    zoom = 0f
+                    zoomVelocity = 0f
+                }
             }
         }
 
@@ -241,6 +294,7 @@ class ClimateWallpaperService : WallpaperService() {
         }
 
         override fun onDestroy() {
+            stopTilt()
             stopFrames()
             applicationContext.unregisterReceiver(screenOffReceiver)
             settings.unregisterChangeListener(settingsListener)
@@ -362,7 +416,16 @@ class ClimateWallpaperService : WallpaperService() {
                 R.drawable.clothing_tee, R.drawable.clothing_tank, 0,
             )
             val garmentRes = garments[bandIdx]
-            val baseRes = if (garmentRes == 0) R.drawable.clothing_bare else R.drawable.about_walker_plain
+            // Bottoms toggle mirrors WhatToWearIcon: underwear bases with
+            // either the kilt overlay or temperature-matched trousers.
+            val trousersMode = settings.isFunkoTrousers()
+            val baseRes = if (garmentRes == 0) R.drawable.about_walker_underwear else R.drawable.about_walker_underweartank
+            val bottomsRes = if (!trousersMode) {
+                R.drawable.clothing_kilt
+            } else when (bandIdx) {
+                0, 1, 2 -> R.drawable.clothing_pants
+                else -> R.drawable.clothing_shorts
+            }
             val figH = minOf(height * 0.60f, width * 0.66f * (1344f / 756f))
             val figW = figH * (756f / 1344f)
             val left = (width - figW) / 2f
@@ -370,6 +433,9 @@ class ClimateWallpaperService : WallpaperService() {
             val top = bottom - figH
             val rect = RectF(left, top, left + figW, bottom)
             canvas.drawBitmap(bmp(baseRes), null, rect, funkoPaint)
+            if (bottomsRes != 0) {
+                canvas.drawBitmap(bmp(bottomsRes), null, rect, funkoPaint)
+            }
             if (garmentRes > 0) {
                 canvas.save()
                 canvas.scale(1.07f, 1.05f, left + figW / 2f, top + figH / 2f)
@@ -383,6 +449,14 @@ class ClimateWallpaperService : WallpaperService() {
             }
             if (showRain) {
                 drawHat(canvas, bmp(R.drawable.hat_rain), rect, 0.4987f, 0.3199f, 1.18f, 0f)
+            } else if (flatCapWanted()) {
+                // Casual tartan flat cap on some refreshes (nudged up a
+                // touch); rain/snow hats above override it.
+                drawHat(canvas, bmp(R.drawable.hat_flatcap), rect, 0.4987f, 0.5f, 1f, -0.0181f * figH)
+            } else if (giantsCapWanted()) {
+                // Casual Giants cap on the other hat refreshes (1.08x
+                // about the brim line, raised clear of the glasses).
+                drawHat(canvas, bmp(R.drawable.hat_giants), rect, 0.4987f, 0.3199f, 1.08f, -0.1302f * figH)
             }
         }
 

@@ -91,8 +91,13 @@ class ClimateDreamService : DreamService(), LifecycleOwner, SavedStateRegistryOw
     }
 }
 
+/**
+ * The dream's content, shared by the dream service and the in-app
+ * screensaver preview (Settings → Screensaver → Preview), which hosts
+ * it in a plain activity so the scene can be seen on demand.
+ */
 @Composable
-private fun DreamContent(onDismiss: () -> Unit) {
+internal fun DreamContent(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val state by WeatherRepository.state.collectAsState()
     val settings = remember { SettingsRepository(context) }

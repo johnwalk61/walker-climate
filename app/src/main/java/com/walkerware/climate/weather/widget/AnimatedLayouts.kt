@@ -113,7 +113,7 @@ internal suspend fun animatedScene(
             canvas.time(
                 weatherWidgetData(context, weather, fc), weather.now,
                 skylineScene = resolveSkylineScene(context, weather.snapshot),
-                skylineTint = skylineTintOf(context, weather),
+                skylineTint = skylineTintOf(context, weather, appWidgetId, mode),
             )
         }
         AnimatedKind.TIME_DAILY_SKYLINE -> {
@@ -121,17 +121,31 @@ internal suspend fun animatedScene(
             canvas.time(
                 weatherWidgetData(context, weather, fc), weather.now,
                 skylineScene = resolveSkylineScene(context, weather.snapshot),
-                skylineTint = skylineTintOf(context, weather),
+                skylineTint = skylineTintOf(context, weather, appWidgetId, mode),
             )
         }
     }
     return AnimatedScene(mode, canvas.sprites, accumulationFront = kind == AnimatedKind.TIME_SKYLINE || kind == AnimatedKind.TIME_DAILY_SKYLINE)
 }
 
-private fun skylineTintOf(context: Context, weather: WidgetWeather): Int {
-    val base = com.walkerware.climate.ui.features.weather.WeatherPalette
-        .from(weather.snapshot, weather.now).base.toArgb()
-    return ColorUtils.setAlphaComponent(base, 210)
+private fun skylineTintOf(context: Context, weather: WidgetWeather, appWidgetId: Int, mode: WidgetBackground): Int {
+    val palette = com.walkerware.climate.ui.features.weather.WeatherPalette
+        .from(weather.snapshot, weather.now)
+    // The old tint was palette.base, which equals the gradient's bottom
+    // colour, so the silhouette drew black-on-black and vanished. Lift it
+    // toward the secondary glow so the skyline reads against the sky.
+    val base = skylineSilhouetteTint(palette)
+    // Bake the translucency fade into the sprite alpha: the static path
+    // fades the whole ambient bitmap, but this sprite is drawn over the
+    // scenery and skipped fadeAlpha, so the slider seemed to do nothing.
+    val store = WidgetConfigStore(context)
+    val fadeAlpha = if (mode == WidgetBackground.TRANSLUCENT_AMBIENT || store.translucentEnabled(appWidgetId)) {
+        store.translucentAlpha(appWidgetId)
+    } else {
+        1f
+    }
+    val alpha = (225f * fadeAlpha).toInt().coerceIn(0, 255)
+    return ColorUtils.setAlphaComponent(base, alpha)
 }
 
 private class SpriteBuilder(

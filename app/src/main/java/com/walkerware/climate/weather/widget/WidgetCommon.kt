@@ -87,6 +87,17 @@ internal fun widgetTextColor(mode: WidgetBackground): ColorProvider =
 // light or dark onSurface itself instead of whatever theme the app process happened to resolve.
 internal const val WIDGET_TEXT_ARGB = android.graphics.Color.WHITE
 
+// Skyline silhouette tint: the secondary glow darkened toward black, so the
+// buildings read against the gradient's black bottom edge (palette.base
+// alone was the same black the gradient ends at, i.e. invisible).
+internal fun skylineSilhouetteTint(palette: WeatherPalette): Int {
+    val c = palette.glowSecondary
+    val r = (c.red * 0.55f * 255f).toInt().coerceIn(0, 255)
+    val g = (c.green * 0.55f * 255f).toInt().coerceIn(0, 255)
+    val b = (c.blue * 0.55f * 255f).toInt().coerceIn(0, 255)
+    return android.graphics.Color.rgb(r, g, b)
+}
+
 @Composable
 internal fun widgetTextTint(mode: WidgetBackground): ColorFilter? =
     if (mode.plated) ColorFilter.tint(GlanceTheme.colors.onSurface) else null
@@ -127,9 +138,13 @@ internal fun WidgetSurface(
     val ambient = if (mode == WidgetBackground.AMBIENT || mode == WidgetBackground.TRANSLUCENT_AMBIENT) {
         remember(weather?.snapshot, weather?.now, weather?.timeOverride, weather?.effectSpec, size, mode, appWidgetId, fadeAlpha, skylineScene) {
             val skylineBmp = skylineScene?.let { scene ->
+                // Lifted toward the secondary glow so the silhouette reads
+                // against the gradient's black bottom (was palette.base =
+                // the same black, so the skyline was invisible).
+                val palette = WeatherPalette.from(weather?.snapshot, weather?.now ?: System.currentTimeMillis(), weather?.timeOverride)
                 val baseArgb = androidx.core.graphics.ColorUtils.setAlphaComponent(
-                    WeatherPalette.from(weather?.snapshot, weather?.now ?: System.currentTimeMillis(), weather?.timeOverride).base.toArgb(),
-                    210,
+                    skylineSilhouetteTint(palette),
+                    225,
                 )
                 skylineBitmap(context, scene, (size.width.value * density).toInt().coerceAtLeast(1), baseArgb)
             }

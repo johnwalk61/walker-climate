@@ -68,6 +68,7 @@ class SettingsRepository(
         const val KEY_SCREENSAVER_STYLE = "screensaver_style"
         const val KEY_SEASONAL_OVERLAY = "seasonal_overlay"
         const val KEY_OUTFIT_TEMP_OFFSET = "outfit_temp_offset"
+        const val KEY_FUNKO_BOTTOMS = "funko_bottoms"
         const val KEY_FEATURE_DEMO_ENABLED = "feature_demo_enabled"
         const val KEY_FEATURE_DEMO_STEP = "feature_demo_step"
         const val KEY_WEATHER_REFRESH_MINUTES = "weather_refresh_minutes"
@@ -350,6 +351,8 @@ class SettingsRepository(
     fun isSeasonalOverlayEnabled(): Boolean = getBoolean(KEY_SEASONAL_OVERLAY, true)
     /** Funko outfit band shift in °C: + = warmer outfits, - = lighter. */
     fun getOutfitTempOffsetC(): Int = getInt(KEY_OUTFIT_TEMP_OFFSET, 0).coerceIn(-5, 5)
+    /** Kelvin bottoms overlay: 1 = trousers (default; long pants on cold outfits, shorts on warm ones), 0 = kilt. Both layer over the underwear bases. */
+    fun isFunkoTrousers(): Boolean = getInt(KEY_FUNKO_BOTTOMS, 1) == 1
     fun isFeatureDemoEnabled(): Boolean = getBoolean(KEY_FEATURE_DEMO_ENABLED, false)
     fun getFeatureDemoStep(): Int = getInt(KEY_FEATURE_DEMO_STEP, 0)
     fun getFeatureDemoPreset(): WeatherSimulationPreset? {
@@ -366,6 +369,7 @@ class SettingsRepository(
     fun setScreensaverStyle(value: Int) = putInt(KEY_SCREENSAVER_STYLE, value.coerceIn(0, 1))
     fun setSeasonalOverlayEnabled(enabled: Boolean) = putBoolean(KEY_SEASONAL_OVERLAY, enabled)
     fun setOutfitTempOffsetC(value: Int) = putInt(KEY_OUTFIT_TEMP_OFFSET, value.coerceIn(-5, 5))
+    fun setFunkoTrousers(enabled: Boolean) = putInt(KEY_FUNKO_BOTTOMS, if (enabled) 1 else 0)
     fun setFeatureDemoEnabled(enabled: Boolean) = putBoolean(KEY_FEATURE_DEMO_ENABLED, enabled)
     fun setFeatureDemoStep(step: Int) = putInt(KEY_FEATURE_DEMO_STEP, step)
 

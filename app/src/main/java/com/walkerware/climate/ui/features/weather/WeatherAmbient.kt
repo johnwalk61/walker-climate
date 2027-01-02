@@ -557,7 +557,7 @@ internal fun AmbientWeatherScene(
                         Box(
                             Modifier.align(Alignment.TopCenter).padding(top = with(LocalDensity.current) { maxHeightPx.toDp() * 0.30f }),
                         ) {
-                            WhatToWearIcon(snapshot.feelsLikeC, rainHat = rainHatWanted(snapshot), snowHat = snowHatWanted(snapshot))
+                            WhatToWearIcon(snapshot.feelsLikeC, rainHat = rainHatWanted(snapshot), snowHat = snowHatWanted(snapshot), flatCap = flatCapWanted(), giantsCap = giantsCapWanted())
                         }
                     }
                 }
@@ -712,7 +712,7 @@ internal fun AmbientBigScene(
                 ) {
                     if (snapshot != null) {
                         Box(Modifier.align(Alignment.Center)) {
-                            WhatToWearIcon(snapshot.feelsLikeC, cycleIndex = if (cyclingOutfit) (minute / 300_000L).toInt() else null, rainHat = rainHatWanted(snapshot), snowHat = snowHatWanted(snapshot))
+                            WhatToWearIcon(snapshot.feelsLikeC, cycleIndex = if (cyclingOutfit) (minute / 300_000L).toInt() else null, rainHat = rainHatWanted(snapshot), snowHat = snowHatWanted(snapshot), flatCap = flatCapWanted(), giantsCap = giantsCapWanted())
                         }
                     }
                     if (portrait) {
@@ -878,8 +878,21 @@ internal fun snowHatWanted(snapshot: WeatherSnapshot): Boolean {
         .any { it.condition == WeatherCondition.SNOW }
 }
 
+/**
+ * Casual hat for the current 2-minute window: 0 = tartan flat cap,
+ * 1 = Giants cap, 2 = bald. Keyed to the clock (not the weather refresh)
+ * so Kelvin changes hats every 2 minutes in the app, on the screensaver
+ * and on the live wallpaper in step.
+ */
+internal fun casualHatWanted(nowMillis: Long = System.currentTimeMillis()): Int =
+    (((nowMillis / 120_000L) % 3L) + 3L).toInt() % 3
+
+internal fun flatCapWanted(nowMillis: Long = System.currentTimeMillis()): Boolean = casualHatWanted(nowMillis) == 0
+
+internal fun giantsCapWanted(nowMillis: Long = System.currentTimeMillis()): Boolean = casualHatWanted(nowMillis) == 1
+
 @Composable
-internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, cycleIndex: Int? = null, scale: Float = 1f, tapToCycle: Boolean = false, captionTemp: String? = null, rainHat: Boolean = false, snowHat: Boolean = false, showName: Boolean = false) {
+internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, cycleIndex: Int? = null, scale: Float = 1f, tapToCycle: Boolean = false, captionTemp: String? = null, rainHat: Boolean = false, snowHat: Boolean = false, flatCap: Boolean = false, giantsCap: Boolean = false, showName: Boolean = false) {
     // Garment overlays are full-canvas cutouts matched to the plain
     // portrait's framing, so they layer pixel-aligned with no offsets.
     // On the screensaver, [cycleIndex] (advanced on every temp/time swap)
@@ -897,8 +910,9 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
     // Outfit warmth slider (Settings): + shifts every band warmer
     // (heavier outfits at the same feels-like), - lighter. Read on each
     // composition so slider changes take effect without an app restart.
-    val outfitOffset = com.walkerware.climate.data.repository.SettingsRepository(LocalContext.current)
-        .getOutfitTempOffsetC().toDouble()
+    val funkoSettings = com.walkerware.climate.data.repository.SettingsRepository(LocalContext.current)
+    val outfitOffset = funkoSettings.getOutfitTempOffsetC().toDouble()
+    val trousersMode = funkoSettings.isFunkoTrousers()
     val dressedFor = feelsLikeC - outfitOffset
     val bandIdx = when {
         dressedFor <= 4.0 -> 0
@@ -909,28 +923,61 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
         else -> 5
     }
     var tapOverride by remember(bandIdx) { mutableStateOf<Int?>(null) }
-    // Tap-demo looks: the six garments, then a rain-hat look (sou'wester
-    // over the temperature outfit), then a trapper-hat look (over the
-    // parka), then back to the temperature-correct outfit.
-    val lookCount = if (tapToCycle) garments.size + 2 else garments.size
+    // Main-page tap demo: one fixed 13-step sequence, advancing every
+    // second and returning to the temperature-correct outfit at the end.
+    //   0..5  the six upper garments (with the setting's bottoms for each)
+    //   6     long pants look (temperature upper garment)
+    //   7     shorts look (temperature upper garment)
+    //   8     kilt look (temperature upper garment)
+    //   9     flat-cap look (temperature upper garment)
+    //   10    Giants-cap look (temperature upper garment)
+    //   11    sou'wester look (temperature upper garment)
+    //   12    trapper look (parka)
+    // The old modulo cycle could reach the temperature outfit before one
+    // of the final hat looks, so a hat was never demonstrated in some
+    // starting bands. This fixed sequence always reaches every look.
+    val lookCount = if (tapToCycle) garments.size + 7 else garments.size
+    val demoSteps = (0 until lookCount).toList()
     LaunchedEffect(tapOverride) {
         val cur = tapOverride ?: return@LaunchedEffect
         kotlinx.coroutines.delay(1000)
-        val next = (cur + 1) % lookCount
-        tapOverride = if (next == bandIdx) null else next
+        // Run the whole sequence once, then settle back on the
+        // temperature-correct outfit (previously this stopped as soon
+        // as it reached bandIdx, which could be before the hat looks).
+        val pos = demoSteps.indexOf(cur) + 1
+        tapOverride = if (pos >= demoSteps.size) null else demoSteps[pos]
     }
     val lookIdx = cycleIndex?.mod(garments.size) ?: tapOverride ?: bandIdx
+    val demoRain = tapToCycle && lookIdx == garments.size + 5
+    val demoSnow = tapToCycle && lookIdx == garments.size + 6
+    val demoFlatCap = tapToCycle && lookIdx == garments.size + 3
+    val demoGiantsCap = tapToCycle && lookIdx == garments.size + 4
     val shownIdx = when (lookIdx) {
-        garments.size -> bandIdx
-        garments.size + 1 -> 0
+        garments.size, garments.size + 1, garments.size + 2, garments.size + 3, garments.size + 4, garments.size + 5, garments.size + 6 -> if (demoSnow) 0 else bandIdx
         else -> lookIdx
     }
     val garment = garments[shownIdx]
-    val demoRain = tapToCycle && tapOverride == garments.size
-    val demoSnow = tapToCycle && tapOverride == garments.size + 1
-    val showSnowHat = demoSnow || snowHat
-    val showRainHat = (demoRain || rainHat) && !showSnowHat
-    val baseRes = if (garment == 0) R.drawable.clothing_bare else R.drawable.about_walker_plain
+    // Demo hats override weather hats so each is always shown. Outside
+    // the demo, snow takes precedence over rain, and both override the
+    // casual hats (flat cap / Giants cap, chosen per weather refresh).
+    val showSnowHat = demoSnow || (!demoRain && !demoFlatCap && !demoGiantsCap && snowHat)
+    val showRainHat = demoRain || (!demoSnow && !demoFlatCap && !demoGiantsCap && rainHat && !snowHat)
+    val showFlatCap = demoFlatCap || (!demoRain && !demoSnow && !demoGiantsCap && !rainHat && !snowHat && flatCap)
+    val showGiantsCap = demoGiantsCap || (!demoRain && !demoSnow && !demoFlatCap && !rainHat && !snowHat && giantsCap)
+    // Kelvin always uses the underwear bases (bare chest or white tank).
+    // The bottoms setting only chooses the overlay layered over them,
+    // under the upper garment: kilt everywhere, or trousers by outfit
+    // band (long pants on cold outfits, shorts on warm ones). The demo's
+    // bottoms looks override the setting for their steps.
+    val baseRes = if (garment == 0) R.drawable.about_walker_underwear else R.drawable.about_walker_underweartank
+    val bottomsRes = when {
+        tapToCycle && lookIdx == garments.size -> R.drawable.clothing_pants
+        tapToCycle && lookIdx == garments.size + 1 -> R.drawable.clothing_shorts
+        tapToCycle && lookIdx == garments.size + 2 -> R.drawable.clothing_kilt
+        !trousersMode -> R.drawable.clothing_kilt
+        shownIdx in 0..2 -> R.drawable.clothing_pants
+        else -> R.drawable.clothing_shorts
+    }
     val bubbleText = if (captionTemp != null && tapOverride != null) {
         when (lookIdx) {
             0 -> "Brrr! $captionTemp"
@@ -939,7 +986,12 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
             3 -> "T-shirt weather $captionTemp"
             4 -> "Saltire tank $captionTemp!"
             5 -> "Bare $captionTemp!"
-            6 -> "Sou'wester! $captionTemp"
+            6 -> "Pants $captionTemp"
+            7 -> "Shorts $captionTemp"
+            8 -> "Kilt $captionTemp!"
+            9 -> "Flat cap $captionTemp"
+            10 -> "Giants cap $captionTemp"
+            11 -> "Sou'wester! $captionTemp"
             else -> "Trapper hat! $captionTemp"
         }
     } else null
@@ -964,6 +1016,16 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
                 modifier = Modifier.matchParentSize(),
                 contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
             )
+            if (bottomsRes != 0) {
+                // Bottoms layer: drawn between base and upper garment,
+                // full-size like the other garment overlays.
+                androidx.compose.foundation.Image(
+                    painterResource(bottomsRes),
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize(),
+                    contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                )
+            }
             if (garment > 0) {
                 androidx.compose.foundation.Image(
                     painterResource(garment),
@@ -971,6 +1033,34 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
                     // Slightly oversized so sleeves cover the portrait's arms
                     // (the overlays were drawn for a slightly narrower pose).
                     modifier = Modifier.matchParentSize().graphicsLayer(scaleX = 1.07f, scaleY = 1.05f),
+                    contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                )
+            }
+            if (showFlatCap) {
+                // Tartan flat cap: full-canvas cutout that already matches
+                // the head contour; nudged up a touch so its peak clears
+                // the top of the glasses.
+                androidx.compose.foundation.Image(
+                    painterResource(R.drawable.hat_flatcap),
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize().offset(y = (-4f * scale).dp),
+                    contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                )
+            }
+            if (showGiantsCap) {
+                // Black Giants baseball cap: full-canvas cutout scaled
+                // 1.08x about the brim line and raised so the wide brim
+                // clears the glasses while covering the temple arms.
+                androidx.compose.foundation.Image(
+                    painterResource(R.drawable.hat_giants),
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize()
+                        .offset(y = (-28.8f * scale).dp)
+                        .graphicsLayer(
+                            transformOrigin = TransformOrigin(0.4987f, 0.3199f),
+                            scaleX = 1.08f,
+                            scaleY = 1.08f,
+                        ),
                     contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
                 )
             }

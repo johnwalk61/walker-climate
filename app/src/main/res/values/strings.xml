@@ -32,6 +32,9 @@
     <string name="monthly_outlook_note">Temperatures after %1$s are a seasonal outlook estimate (through %2$s).</string>
     <string name="monthly_outlook_note_only">Temperatures are a seasonal outlook estimate (through %1$s).</string>
     <string name="screensaver_style">Screensaver style</string>
+    <string name="screensaver_preview">Preview screensaver</string>
+    <string name="screensaver_preview_desc">Shows the screensaver full-screen with your current settings. Tap or press Back to return.</string>
+    <string name="screensaver_preview_title">Screensaver preview</string>
     <string name="screensaver_style_classic">Classic</string>
     <string name="screensaver_style_big">Big temp + time</string>
     <string name="screensaver_style_desc">Classic is the usual layout with forecast. Big shows just the temperature and the time at equal, large sizes.</string>
@@ -148,6 +151,10 @@
     <string name="island_feels_like_short">Feels %1$s</string>
         <string name="screensaver_seasonal_overlay">Seasonal overlay</string>
         <string name="outfit_warmth">Funko outfit warmth</string>
+    <string name="funko_bottoms">Bottoms for Kelvin</string>
+    <string name="funko_bottoms_desc">Kelvin always uses the underwear bases. Trousers (default) layers long pants on cold outfits and shorts on warm ones; Kilt layers the tartan kilt over them. Applies in the app, on the screensaver and on the live wallpaper.</string>
+    <string name="funko_bottoms_kilt">Kilt</string>
+    <string name="funko_bottoms_trousers">Trousers</string>
         <string name="outfit_warmth_desc">Shifts every temperature band for the outfits of the Funko (main page and screensaver) all at once. Warmer means heavier outfits at the same temperature; lighter means fewer layers.</string>
         <string name="outfit_warmth_lighter">Lighter outfits</string>
         <string name="outfit_warmth_warmer">Warmer outfits</string>
