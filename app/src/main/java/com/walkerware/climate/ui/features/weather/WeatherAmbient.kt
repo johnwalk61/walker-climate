@@ -879,7 +879,7 @@ internal fun snowHatWanted(snapshot: WeatherSnapshot): Boolean {
 }
 
 @Composable
-internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, cycleIndex: Int? = null, scale: Float = 1f, tapToCycle: Boolean = false, captionTemp: String? = null, rainHat: Boolean = false, snowHat: Boolean = false) {
+internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, cycleIndex: Int? = null, scale: Float = 1f, tapToCycle: Boolean = false, captionTemp: String? = null, rainHat: Boolean = false, snowHat: Boolean = false, showName: Boolean = false) {
     // Garment overlays are full-canvas cutouts matched to the plain
     // portrait's framing, so they layer pixel-aligned with no offsets.
     // On the screensaver, [cycleIndex] (advanced on every temp/time swap)
@@ -947,7 +947,7 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
         modifier
             .size(
                 width = if (bubbleText != null) (272f * scale).dp else (125f * scale).dp,
-                height = (221f * scale).dp,
+                height = (221f * scale).dp + if (showName) (24f * scale).dp else 0.dp,
             )
             .then(
                 if (tapToCycle) {
@@ -1005,6 +1005,19 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
                             scaleY = 1.18f,
                         ),
                     contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                )
+            }
+            if (showName) {
+                // Nameplate under the base disc (main page only).
+                Text(
+                    "Kelvin",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 2.sp,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .offset(y = (6f * scale).dp),
                 )
             }
         }

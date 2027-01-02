@@ -1313,7 +1313,7 @@ fun WeatherScreen(
                                             Modifier.fillMaxWidth().padding(horizontal = SIDE_PADDING),
                                             contentAlignment = Alignment.Center,
                                         ) {
-                                            WhatToWearIcon(snapshot.feelsLikeC, tapToCycle = true, captionTemp = WeatherFormat.temperature(snapshot.tempC, units.temperature), rainHat = rainHatWanted(snapshot), snowHat = snowHatWanted(snapshot))
+                                            WhatToWearIcon(snapshot.feelsLikeC, tapToCycle = true, captionTemp = WeatherFormat.temperature(snapshot.tempC, units.temperature), rainHat = rainHatWanted(snapshot), snowHat = snowHatWanted(snapshot), showName = true)
                                         }
                                         WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING), onAsk = openAsk)
                                         AlertsSection(snapshot.activeAlerts(), palette, Modifier.padding(horizontal = SIDE_PADDING))
@@ -1394,7 +1394,7 @@ fun WeatherScreen(
                                                         Modifier.fillMaxWidth().padding(horizontal = SIDE_PADDING),
                                                         contentAlignment = Alignment.Center,
                                                     ) {
-                                                        WhatToWearIcon(snapshot.feelsLikeC, tapToCycle = true, captionTemp = WeatherFormat.temperature(snapshot.tempC, units.temperature), rainHat = rainHatWanted(snapshot), snowHat = snowHatWanted(snapshot))
+                                                        WhatToWearIcon(snapshot.feelsLikeC, tapToCycle = true, captionTemp = WeatherFormat.temperature(snapshot.tempC, units.temperature), rainHat = rainHatWanted(snapshot), snowHat = snowHatWanted(snapshot), showName = true)
                                                     }
                                                     WeatherBriefCard(advice, palette, Modifier.padding(horizontal = SIDE_PADDING), onAsk = openAsk)
                                                     AlertsSection(snapshot.activeAlerts(), palette, Modifier.padding(horizontal = SIDE_PADDING))
