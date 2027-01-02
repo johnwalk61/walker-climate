@@ -43,6 +43,8 @@ import androidx.compose.ui.util.lerp
 import androidx.core.content.ContextCompat
 import com.walkerware.climate.R
 import com.walkerware.climate.data.repository.SettingsRepository
+import com.walkerware.climate.ui.features.weather.KelvinHat
+import com.walkerware.climate.ui.features.weather.bonnetWanted
 import com.walkerware.climate.ui.features.weather.flatCapWanted
 import com.walkerware.climate.ui.features.weather.giantsCapWanted
 import com.walkerware.climate.ui.features.weather.rainHatWanted
@@ -109,6 +111,11 @@ class ClimateWallpaperService : WallpaperService() {
         private val density = Density(resources.displayMetrics.density)
         private val skyPaint = Paint()
         private val bmpCache = mutableMapOf<Int, Bitmap>()
+        // Hat transition: shrink out -> poof -> grow in (mirrors the app).
+        private var displayedHat = KelvinHat.NONE
+        private var hatAnimStart = -1L
+        private var hatAnimFrom = KelvinHat.NONE
+        private var hatAnimTo = KelvinHat.NONE
         private val funkoPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         private val scenePaint = Paint()
         private val fadePaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
@@ -396,10 +403,9 @@ class ClimateWallpaperService : WallpaperService() {
             bmpCache.getOrPut(resId) { BitmapFactory.decodeResource(resources, resId) }
 
         // Large Funko dressed for the current weather, drawn when the
-        // "Funko on wallpaper" setting is on. Outfit bands and the
-        // warmth-slider offset mirror WhatToWearIcon; hats follow the
-        // same rain/snow triggers, with the approved fitted transforms
-        // (1.18x about the brim/fur-band pivots, trapper raised).
+        // "Funko on wallpaper" setting is on. Mirrors WhatToWearIcon:
+        // kelvinbase -> Saltire tank (always) -> bottoms -> top -> hat,
+        // all native-fit on the 890x1441 canvas.
         private fun drawFunko(canvas: Canvas, snapshot: WeatherSnapshot, width: Float, height: Float) {
             if (!settings.isFunkoWallpaperEnabled()) return
             val dressedFor = snapshot.feelsLikeC - settings.getOutfitTempOffsetC().toDouble()
@@ -413,60 +419,150 @@ class ClimateWallpaperService : WallpaperService() {
             }
             val garments = listOf(
                 R.drawable.clothing_parka, R.drawable.clothing_sweater, R.drawable.clothing_lightjacket,
-                R.drawable.clothing_tee, R.drawable.clothing_tank, 0,
+                R.drawable.clothing_tee, 0, 0,
             )
             val garmentRes = garments[bandIdx]
-            // Bottoms toggle mirrors WhatToWearIcon: underwear bases with
-            // either the kilt overlay or temperature-matched trousers.
+            // Bottoms toggle mirrors WhatToWearIcon: single kelvinbase,
+            // Saltire tank under bottoms/top except hottest band (5),
+            // which wears no top at all.
             val trousersMode = settings.isFunkoTrousers()
-            val baseRes = if (garmentRes == 0) R.drawable.about_walker_underwear else R.drawable.about_walker_underweartank
+            val baseRes = R.drawable.about_walker_plain
             val bottomsRes = if (!trousersMode) {
                 R.drawable.clothing_kilt
             } else when (bandIdx) {
                 0, 1, 2 -> R.drawable.clothing_pants
                 else -> R.drawable.clothing_shorts
             }
-            val figH = minOf(height * 0.60f, width * 0.66f * (1344f / 756f))
-            val figW = figH * (756f / 1344f)
+            val figH = minOf(height * 0.60f, width * 0.66f * (1441f / 890f))
+            val figW = figH * (890f / 1441f)
             val left = (width - figW) / 2f
             val bottom = height * 0.92f
             val top = bottom - figH
             val rect = RectF(left, top, left + figW, bottom)
             canvas.drawBitmap(bmp(baseRes), null, rect, funkoPaint)
+            // Saltire tank under bottoms and top (skipped at band 5).
+            if (bandIdx != 5) {
+                canvas.drawBitmap(bmp(R.drawable.clothing_tank), null, rect, funkoPaint)
+            }
             if (bottomsRes != 0) {
                 canvas.drawBitmap(bmp(bottomsRes), null, rect, funkoPaint)
             }
             if (garmentRes > 0) {
-                canvas.save()
-                canvas.scale(1.07f, 1.05f, left + figW / 2f, top + figH / 2f)
                 canvas.drawBitmap(bmp(garmentRes), null, rect, funkoPaint)
-                canvas.restore()
             }
             val showSnow = snowHatWanted(snapshot)
             val showRain = rainHatWanted(snapshot) && !showSnow
-            if (showSnow) {
-                drawHat(canvas, bmp(R.drawable.hat_trapper), rect, 0.4987f, 0.2902f, 1.18f, -0.0448f * figH)
+            val targetHat = when {
+                showSnow -> KelvinHat.SNOW
+                showRain -> KelvinHat.RAIN
+                flatCapWanted() -> KelvinHat.FLAT_CAP
+                giantsCapWanted() -> KelvinHat.GIANTS_CAP
+                bonnetWanted() -> KelvinHat.BONNET
+                else -> KelvinHat.NONE
             }
-            if (showRain) {
-                drawHat(canvas, bmp(R.drawable.hat_rain), rect, 0.4987f, 0.3199f, 1.18f, 0f)
-            } else if (flatCapWanted()) {
-                // Casual tartan flat cap on some refreshes (nudged up a
-                // touch); rain/snow hats above override it.
-                drawHat(canvas, bmp(R.drawable.hat_flatcap), rect, 0.4987f, 0.5f, 1f, -0.0181f * figH)
-            } else if (giantsCapWanted()) {
-                // Casual Giants cap on the other hat refreshes (1.08x
-                // about the brim line, raised clear of the glasses).
-                drawHat(canvas, bmp(R.drawable.hat_giants), rect, 0.4987f, 0.3199f, 1.08f, -0.1302f * figH)
+            drawHatTransition(canvas, rect, targetHat)
+        }
+
+        private fun hatResOf(hat: KelvinHat): Int = when (hat) {
+            KelvinHat.FLAT_CAP -> R.drawable.hat_flatcap
+            KelvinHat.GIANTS_CAP -> R.drawable.hat_giants
+            KelvinHat.BONNET -> R.drawable.hat_bonnet
+            KelvinHat.RAIN -> R.drawable.hat_rain
+            KelvinHat.SNOW -> R.drawable.hat_trapper
+            KelvinHat.NONE -> 0
+        }
+
+        // Shrink out (220ms) -> poof -> grow in (280ms), pivot at the
+        // crown centre-top so hats grow out of / shrink into his head.
+        private fun drawHatTransition(canvas: Canvas, rect: RectF, targetHat: KelvinHat) {
+            val now = System.currentTimeMillis()
+            if (hatAnimStart < 0L) {
+                displayedHat = targetHat
+                hatAnimStart = now
+                hatAnimFrom = targetHat
+                hatAnimTo = targetHat
+            }
+            // A new target mid-flight restarts from the current phase end.
+            if (targetHat != hatAnimTo) {
+                hatAnimFrom = displayedHat
+                hatAnimTo = targetHat
+                hatAnimStart = now
+            }
+            val elapsed = now - hatAnimStart
+            val shrinkMs = 220L
+            val poofMs = 180L
+            val growMs = 280L
+            val total = shrinkMs + poofMs + growMs
+            val activeHat: KelvinHat
+            val scaleNow: Float
+            val poofProgress: Float
+            when {
+                elapsed < shrinkMs -> {
+                    activeHat = hatAnimFrom
+                    scaleNow = 1f - (elapsed.toFloat() / shrinkMs)
+                    poofProgress = 0f
+                }
+                elapsed < shrinkMs + poofMs -> {
+                    activeHat = hatAnimTo
+                    scaleNow = 0f
+                    poofProgress = (elapsed - shrinkMs).toFloat() / poofMs
+                }
+                elapsed < total -> {
+                    activeHat = hatAnimTo
+                    val g = (elapsed - shrinkMs - poofMs).toFloat() / growMs
+                    scaleNow = g
+                    poofProgress = if (g < 0.35f) g / 0.35f else 1f
+                }
+                else -> {
+                    activeHat = hatAnimTo
+                    scaleNow = 1f
+                    poofProgress = 1f
+                    displayedHat = hatAnimTo
+                }
+            }
+            val res = hatResOf(activeHat)
+            if (res != 0 && scaleNow > 0.01f) {
+                drawHat(canvas, bmp(res), rect, 0.5f, 0.08f, scaleNow.coerceIn(0f, 1f), 0f, alpha = scaleNow.coerceIn(0f, 1f))
+            }
+            if (poofProgress in 0.01f..0.99f) {
+                drawPoof(canvas, rect, poofProgress)
             }
         }
 
-        private fun drawHat(canvas: Canvas, bitmap: Bitmap, rect: RectF, pivotX: Float, pivotY: Float, scale: Float, dy: Float) {
+        private fun drawPoof(canvas: Canvas, rect: RectF, progress: Float) {
+            val alpha = (1f - progress).coerceIn(0f, 1f)
+            if (alpha <= 0.01f) return
+            val cx = rect.left + rect.width() * 0.5f
+            val cy = rect.top + rect.height() * 0.10f
+            val grow = 0.55f + 0.65f * progress
+            val density = density.density
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+            val puffs = listOf(
+                -0.34f to 0.30f, -0.18f to 0.48f, 0f to 0.55f, 0.18f to 0.48f, 0.34f to 0.30f,
+                -0.08f to 0.22f, 0.10f to 0.24f,
+            )
+            puffs.forEachIndexed { i, (dx, r) ->
+                val fade = alpha * (0.85f - 0.08f * i)
+                paint.alpha = (fade.coerceIn(0f, 1f) * 255).toInt()
+                canvas.drawCircle(
+                    cx + dx * rect.width(),
+                    cy - (progress * 10f + i * 1.5f) * density * (rect.height() / 221f),
+                    r * rect.width() * 0.5f * grow,
+                    paint,
+                )
+            }
+        }
+
+        private fun drawHat(canvas: Canvas, bitmap: Bitmap, rect: RectF, pivotX: Float, pivotY: Float, scale: Float, dy: Float, alpha: Float = 1f) {
             val px = rect.left + rect.width() * pivotX
             val py = rect.top + rect.height() * pivotY
             canvas.save()
             canvas.translate(0f, dy)
             canvas.scale(scale, scale, px, py)
+            val savedAlpha = funkoPaint.alpha
+            funkoPaint.alpha = (savedAlpha * alpha.coerceIn(0f, 1f)).toInt()
             canvas.drawBitmap(bitmap, null, rect, funkoPaint)
+            funkoPaint.alpha = savedAlpha
             canvas.restore()
         }
 

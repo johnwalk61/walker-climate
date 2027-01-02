@@ -152,7 +152,7 @@
         <string name="screensaver_seasonal_overlay">Seasonal overlay</string>
         <string name="outfit_warmth">Funko outfit warmth</string>
     <string name="funko_bottoms">Bottoms for Kelvin</string>
-    <string name="funko_bottoms_desc">Kelvin always uses the underwear bases. Trousers (default) layers long pants on cold outfits and shorts on warm ones; Kilt layers the tartan kilt over them. Applies in the app, on the screensaver and on the live wallpaper.</string>
+    <string name="funko_bottoms_desc">Kelvin wears the Saltire tank under the bottoms and tops (except the hottest outfit, which has no top at all). Trousers (default) layers long pants on cold outfits and shorts on warm ones over the tank; Kilt layers the tartan kilt over the tank. Bottoms sit under the top garment. Applies in the app, on the screensaver and on the live wallpaper.</string>
     <string name="funko_bottoms_kilt">Kilt</string>
     <string name="funko_bottoms_trousers">Trousers</string>
         <string name="outfit_warmth_desc">Shifts every temperature band for the outfits of the Funko (main page and screensaver) all at once. Warmer means heavier outfits at the same temperature; lighter means fewer layers.</string>

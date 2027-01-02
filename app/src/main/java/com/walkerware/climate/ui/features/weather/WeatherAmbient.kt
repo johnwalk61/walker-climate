@@ -557,7 +557,7 @@ internal fun AmbientWeatherScene(
                         Box(
                             Modifier.align(Alignment.TopCenter).padding(top = with(LocalDensity.current) { maxHeightPx.toDp() * 0.30f }),
                         ) {
-                            WhatToWearIcon(snapshot.feelsLikeC, rainHat = rainHatWanted(snapshot), snowHat = snowHatWanted(snapshot), flatCap = flatCapWanted(), giantsCap = giantsCapWanted())
+                            WhatToWearIcon(snapshot.feelsLikeC, rainHat = rainHatWanted(snapshot), snowHat = snowHatWanted(snapshot), flatCap = flatCapWanted(minute), giantsCap = giantsCapWanted(minute), bonnet = bonnetWanted(minute))
                         }
                     }
                 }
@@ -712,7 +712,7 @@ internal fun AmbientBigScene(
                 ) {
                     if (snapshot != null) {
                         Box(Modifier.align(Alignment.Center)) {
-                            WhatToWearIcon(snapshot.feelsLikeC, cycleIndex = if (cyclingOutfit) (minute / 300_000L).toInt() else null, rainHat = rainHatWanted(snapshot), snowHat = snowHatWanted(snapshot), flatCap = flatCapWanted(), giantsCap = giantsCapWanted())
+                            WhatToWearIcon(snapshot.feelsLikeC, cycleIndex = if (cyclingOutfit) (minute / 300_000L).toInt() else null, rainHat = rainHatWanted(snapshot), snowHat = snowHatWanted(snapshot), flatCap = flatCapWanted(minute), giantsCap = giantsCapWanted(minute), bonnet = bonnetWanted(minute))
                         }
                     }
                     if (portrait) {
@@ -879,20 +879,55 @@ internal fun snowHatWanted(snapshot: WeatherSnapshot): Boolean {
 }
 
 /**
- * Casual hat for the current 2-minute window: 0 = tartan flat cap,
- * 1 = Giants cap, 2 = bald. Keyed to the clock (not the weather refresh)
- * so Kelvin changes hats every 2 minutes in the app, on the screensaver
- * and on the live wallpaper in step.
+ * Casual hat for the current 1-minute window: 0 = tartan flat cap,
+ * 1 = Giants cap, 2 = tartan bonnet, 3 = bald. Keyed to the clock (not
+ * the weather refresh) so Kelvin changes hats every minute in the app,
+ * on the screensaver and on the live wallpaper in step.
  */
 internal fun casualHatWanted(nowMillis: Long = System.currentTimeMillis()): Int =
-    (((nowMillis / 120_000L) % 3L) + 3L).toInt() % 3
+    (((nowMillis / 60_000L) % 4L) + 4L).toInt() % 4
 
 internal fun flatCapWanted(nowMillis: Long = System.currentTimeMillis()): Boolean = casualHatWanted(nowMillis) == 0
 
 internal fun giantsCapWanted(nowMillis: Long = System.currentTimeMillis()): Boolean = casualHatWanted(nowMillis) == 1
 
+internal fun bonnetWanted(nowMillis: Long = System.currentTimeMillis()): Boolean = casualHatWanted(nowMillis) == 2
+
+/** The single hat Kelvin is wearing right now (0 = none/bald). */
+internal enum class KelvinHat { NONE, FLAT_CAP, GIANTS_CAP, BONNET, RAIN, SNOW }
+
+/** Poof burst shown between a hat shrinking away and the next growing in. */
 @Composable
-internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, cycleIndex: Int? = null, scale: Float = 1f, tapToCycle: Boolean = false, captionTemp: String? = null, rainHat: Boolean = false, snowHat: Boolean = false, flatCap: Boolean = false, giantsCap: Boolean = false, showName: Boolean = false) {
+private fun androidx.compose.foundation.layout.BoxScope.HatPoof(scale: Float, progress: Float) {
+    // progress 0..1 across the poof window: puffs expand and fade.
+    val alpha = (1f - progress).coerceIn(0f, 1f)
+    if (alpha <= 0.01f) return
+    Canvas(
+        Modifier
+            .align(Alignment.TopCenter)
+            .offset(y = (6f * scale).dp)
+            .size(width = (86f * scale).dp, height = (58f * scale).dp),
+    ) {
+        val cx = size.width / 2f
+        val cy = size.height * 0.62f
+        val grow = 0.55f + 0.65f * progress
+        val puffs = listOf(
+            -0.34f to 0.30f, -0.18f to 0.48f, 0f to 0.55f, 0.18f to 0.48f, 0.34f to 0.30f,
+            -0.08f to 0.22f, 0.10f to 0.24f,
+        )
+        puffs.forEachIndexed { i, (dx, r) ->
+            val fade = alpha * (0.85f - 0.08f * i)
+            drawCircle(
+                Color.White.copy(alpha = fade.coerceIn(0f, 1f)),
+                radius = r * size.width * 0.5f * grow,
+                center = androidx.compose.ui.geometry.Offset(cx + dx * size.width, cy - (progress * 10f + i * 1.5f) * scale),
+            )
+        }
+    }
+}
+
+@Composable
+internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, cycleIndex: Int? = null, scale: Float = 1f, tapToCycle: Boolean = false, captionTemp: String? = null, rainHat: Boolean = false, snowHat: Boolean = false, flatCap: Boolean = false, giantsCap: Boolean = false, bonnet: Boolean = false, showName: Boolean = false) {
     // Garment overlays are full-canvas cutouts matched to the plain
     // portrait's framing, so they layer pixel-aligned with no offsets.
     // On the screensaver, [cycleIndex] (advanced on every temp/time swap)
@@ -901,11 +936,13 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
     // single tap, then returns to the temperature-correct one; while
     // cycling he "says" the temperature ([captionTemp]) in a comic
     // speaking bubble floating right of his head, tail pointing in.
-    // Index 4 is the Scottish Saltire tank overlay (over the tank base);
-    // index 5 the bare figure (the really-hot outfit: base swaps to bare).
+    // Kelvin's stack (bottom to top): kelvinbase, Saltire tank (always),
+    // bottoms (kilt/pants/shorts), upper garment, hat. Band 5 (hottest)
+    // is tank-only — no upper garment over it. The new set is native-fit
+    // on the 890x1441 canvas, so no fitted transforms are needed.
     val garments = listOf(
         R.drawable.clothing_parka, R.drawable.clothing_sweater, R.drawable.clothing_lightjacket,
-        R.drawable.clothing_tee, R.drawable.clothing_tank, 0,
+        R.drawable.clothing_tee, 0, 0,
     )
     // Outfit warmth slider (Settings): + shifts every band warmer
     // (heavier outfits at the same feels-like), - lighter. Read on each
@@ -923,20 +960,22 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
         else -> 5
     }
     var tapOverride by remember(bandIdx) { mutableStateOf<Int?>(null) }
-    // Main-page tap demo: one fixed 13-step sequence, advancing every
+    // Main-page tap demo: one fixed 14-step sequence, advancing every
     // second and returning to the temperature-correct outfit at the end.
-    //   0..5  the six upper garments (with the setting's bottoms for each)
+    //   0..5  the six upper garments (tank-only at 4/5, with the
+    //         setting's bottoms for each)
     //   6     long pants look (temperature upper garment)
     //   7     shorts look (temperature upper garment)
     //   8     kilt look (temperature upper garment)
     //   9     flat-cap look (temperature upper garment)
     //   10    Giants-cap look (temperature upper garment)
-    //   11    sou'wester look (temperature upper garment)
-    //   12    trapper look (parka)
+    //   11    bonnet look (temperature upper garment)
+    //   12    sou'wester look (temperature upper garment)
+    //   13    trapper look (parka)
     // The old modulo cycle could reach the temperature outfit before one
     // of the final hat looks, so a hat was never demonstrated in some
     // starting bands. This fixed sequence always reaches every look.
-    val lookCount = if (tapToCycle) garments.size + 7 else garments.size
+    val lookCount = if (tapToCycle) garments.size + 8 else garments.size
     val demoSteps = (0 until lookCount).toList()
     LaunchedEffect(tapOverride) {
         val cur = tapOverride ?: return@LaunchedEffect
@@ -948,28 +987,54 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
         tapOverride = if (pos >= demoSteps.size) null else demoSteps[pos]
     }
     val lookIdx = cycleIndex?.mod(garments.size) ?: tapOverride ?: bandIdx
-    val demoRain = tapToCycle && lookIdx == garments.size + 5
-    val demoSnow = tapToCycle && lookIdx == garments.size + 6
+    val demoRain = tapToCycle && lookIdx == garments.size + 6
+    val demoSnow = tapToCycle && lookIdx == garments.size + 7
     val demoFlatCap = tapToCycle && lookIdx == garments.size + 3
     val demoGiantsCap = tapToCycle && lookIdx == garments.size + 4
+    val demoBonnet = tapToCycle && lookIdx == garments.size + 5
     val shownIdx = when (lookIdx) {
-        garments.size, garments.size + 1, garments.size + 2, garments.size + 3, garments.size + 4, garments.size + 5, garments.size + 6 -> if (demoSnow) 0 else bandIdx
+        garments.size, garments.size + 1, garments.size + 2, garments.size + 3, garments.size + 4, garments.size + 5, garments.size + 6, garments.size + 7 -> if (demoSnow) 0 else bandIdx
         else -> lookIdx
     }
     val garment = garments[shownIdx]
     // Demo hats override weather hats so each is always shown. Outside
     // the demo, snow takes precedence over rain, and both override the
-    // casual hats (flat cap / Giants cap, chosen per weather refresh).
-    val showSnowHat = demoSnow || (!demoRain && !demoFlatCap && !demoGiantsCap && snowHat)
-    val showRainHat = demoRain || (!demoSnow && !demoFlatCap && !demoGiantsCap && rainHat && !snowHat)
-    val showFlatCap = demoFlatCap || (!demoRain && !demoSnow && !demoGiantsCap && !rainHat && !snowHat && flatCap)
-    val showGiantsCap = demoGiantsCap || (!demoRain && !demoSnow && !demoFlatCap && !rainHat && !snowHat && giantsCap)
-    // Kelvin always uses the underwear bases (bare chest or white tank).
-    // The bottoms setting only chooses the overlay layered over them,
-    // under the upper garment: kilt everywhere, or trousers by outfit
-    // band (long pants on cold outfits, shorts on warm ones). The demo's
-    // bottoms looks override the setting for their steps.
-    val baseRes = if (garment == 0) R.drawable.about_walker_underwear else R.drawable.about_walker_underweartank
+    // casual hats (flat cap / Giants cap / bonnet, 1-minute rotation).
+    val anyDemoCasual = demoFlatCap || demoGiantsCap || demoBonnet
+    val showSnowHat = demoSnow || (!demoRain && !anyDemoCasual && snowHat)
+    val showRainHat = demoRain || (!demoSnow && !anyDemoCasual && rainHat && !snowHat)
+    val showFlatCap = demoFlatCap || (!demoRain && !demoSnow && !demoGiantsCap && !demoBonnet && !rainHat && !snowHat && flatCap)
+    val showGiantsCap = demoGiantsCap || (!demoRain && !demoSnow && !demoFlatCap && !demoBonnet && !rainHat && !snowHat && giantsCap)
+    val showBonnet = demoBonnet || (!demoRain && !demoSnow && !demoFlatCap && !demoGiantsCap && !rainHat && !snowHat && bonnet)
+    // Hat identity drives the shrink -> poof -> grow transition: whenever
+    // it changes, the old hat shrinks away, a poof bursts on his head,
+    // then the new hat grows in (bald just poofs and stays bald).
+    val currentHat = when {
+        showSnowHat -> KelvinHat.SNOW
+        showRainHat -> KelvinHat.RAIN
+        showFlatCap -> KelvinHat.FLAT_CAP
+        showGiantsCap -> KelvinHat.GIANTS_CAP
+        showBonnet -> KelvinHat.BONNET
+        else -> KelvinHat.NONE
+    }
+    var displayedHat by remember { mutableStateOf(currentHat) }
+    val hatAnim = remember { Animatable(1f) }
+    LaunchedEffect(currentHat) {
+        if (currentHat == displayedHat) return@LaunchedEffect
+        // Shrink out (0.22s), poof (0.18s), grow in (0.28s).
+        hatAnim.animateTo(0f, tween(220, easing = FastOutSlowInEasing))
+        displayedHat = currentHat
+        hatAnim.animateTo(1f, tween(460, easing = FastOutSlowInEasing))
+    }
+    val hatScaleNow = hatAnim.value.coerceIn(0f, 1f)
+    val poofProgress = if (hatScaleNow < 0.05f) 0f else if (hatScaleNow > 0.4f) 1f else (hatScaleNow - 0.05f) / 0.35f
+    // Kelvin's stack: single kelvinbase, then the Saltire tank under
+    // everything except the hottest band (band 5 has NO top at all —
+    // just base + bottoms; band 4 is tank-only). Bottoms sit over the
+    // tank and under the upper garment. Bottoms setting: kilt
+    // everywhere, or trousers by outfit band (long pants on cold
+    // outfits, shorts on warm ones). Demo bottoms looks override it.
+    val baseRes = R.drawable.about_walker_plain
     val bottomsRes = when {
         tapToCycle && lookIdx == garments.size -> R.drawable.clothing_pants
         tapToCycle && lookIdx == garments.size + 1 -> R.drawable.clothing_shorts
@@ -991,7 +1056,8 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
             8 -> "Kilt $captionTemp!"
             9 -> "Flat cap $captionTemp"
             10 -> "Giants cap $captionTemp"
-            11 -> "Sou'wester! $captionTemp"
+            11 -> "Bonnet $captionTemp"
+            12 -> "Sou'wester! $captionTemp"
             else -> "Trapper hat! $captionTemp"
         }
     } else null
@@ -1016,6 +1082,16 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
                 modifier = Modifier.matchParentSize(),
                 contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
             )
+            // Saltire tank: over the base and under bottoms/tops — except
+            // the hottest band (5), which wears no top at all.
+            if (shownIdx != 5) {
+                androidx.compose.foundation.Image(
+                    painterResource(R.drawable.clothing_tank),
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize(),
+                    contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                )
+            }
             if (bottomsRes != 0) {
                 // Bottoms layer: drawn between base and upper garment,
                 // full-size like the other garment overlays.
@@ -1027,75 +1103,40 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
                 )
             }
             if (garment > 0) {
+                // Upper garment, native-fit on the new canvas (no oversize).
                 androidx.compose.foundation.Image(
                     painterResource(garment),
                     contentDescription = null,
-                    // Slightly oversized so sleeves cover the portrait's arms
-                    // (the overlays were drawn for a slightly narrower pose).
-                    modifier = Modifier.matchParentSize().graphicsLayer(scaleX = 1.07f, scaleY = 1.05f),
+                    modifier = Modifier.matchParentSize(),
                     contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
                 )
             }
-            if (showFlatCap) {
-                // Tartan flat cap: full-canvas cutout that already matches
-                // the head contour; nudged up a touch so its peak clears
-                // the top of the glasses.
-                androidx.compose.foundation.Image(
-                    painterResource(R.drawable.hat_flatcap),
-                    contentDescription = null,
-                    modifier = Modifier.matchParentSize().offset(y = (-4f * scale).dp),
-                    contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
-                )
+            // Current hat with shrink/poof/grow transition (pivot at the
+            // crown centre-top, so it grows out of his head).
+            val hatRes = when (displayedHat) {
+                KelvinHat.FLAT_CAP -> R.drawable.hat_flatcap
+                KelvinHat.GIANTS_CAP -> R.drawable.hat_giants
+                KelvinHat.BONNET -> R.drawable.hat_bonnet
+                KelvinHat.RAIN -> R.drawable.hat_rain
+                KelvinHat.SNOW -> R.drawable.hat_trapper
+                KelvinHat.NONE -> 0
             }
-            if (showGiantsCap) {
-                // Black Giants baseball cap: full-canvas cutout scaled
-                // 1.08x about the brim line and raised so the wide brim
-                // clears the glasses while covering the temple arms.
+            if (hatRes != 0 && hatScaleNow > 0.01f) {
                 androidx.compose.foundation.Image(
-                    painterResource(R.drawable.hat_giants),
+                    painterResource(hatRes),
                     contentDescription = null,
                     modifier = Modifier.matchParentSize()
-                        .offset(y = (-28.8f * scale).dp)
                         .graphicsLayer(
-                            transformOrigin = TransformOrigin(0.4987f, 0.3199f),
-                            scaleX = 1.08f,
-                            scaleY = 1.08f,
+                            transformOrigin = TransformOrigin(0.5f, 0.08f),
+                            scaleX = hatScaleNow,
+                            scaleY = hatScaleNow,
+                            alpha = hatScaleNow,
                         ),
                     contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
                 )
             }
-            if (showRainHat) {
-                // User-supplied sou'wester rain hat overlay, row-warped
-                // to hug the head contour and scaled 1.18x about the
-                // brim line so it covers the glasses' temple arms.
-                androidx.compose.foundation.Image(
-                    painterResource(R.drawable.hat_rain),
-                    contentDescription = null,
-                    modifier = Modifier.matchParentSize()
-                        .graphicsLayer(
-                            transformOrigin = TransformOrigin(0.4987f, 0.3199f),
-                            scaleX = 1.18f,
-                            scaleY = 1.18f,
-                        ),
-                    contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
-                )
-            }
-            if (showSnowHat) {
-                // User-supplied trapper hat overlay, row-warped to hug
-                // the head contour and scaled 1.18x about the fur-band
-                // line, raised so the band clears the glasses.
-                androidx.compose.foundation.Image(
-                    painterResource(R.drawable.hat_trapper),
-                    contentDescription = null,
-                    modifier = Modifier.matchParentSize()
-                        .offset(y = (-9.9f * scale).dp)
-                        .graphicsLayer(
-                            transformOrigin = TransformOrigin(0.4987f, 0.2902f),
-                            scaleX = 1.18f,
-                            scaleY = 1.18f,
-                        ),
-                    contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
-                )
+            if (poofProgress in 0.01f..0.99f) {
+                HatPoof(scale, poofProgress)
             }
             if (showName) {
                 // Nameplate under the base disc (main page only).
