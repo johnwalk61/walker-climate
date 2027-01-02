@@ -258,8 +258,10 @@ internal fun BoxScope.PlaceCardBackground(palette: WeatherPalette, scene: Locati
 }
 
 @Composable
-internal fun rememberLocationScene(snapshot: WeatherSnapshot?): LocationScene? {
-    val context = LocalContext.current
+internal fun rememberLocationScene(snapshot: WeatherSnapshot?, contextOverride: android.content.Context? = null): LocationScene? {
+    // contextOverride: Glance compositions provide their own LocalContext,
+    // not Compose UI's, so widget callers pass theirs explicitly.
+    val context = contextOverride ?: LocalContext.current
     val settings = remember { SettingsRepository(context) }
     val settingsVersion = rememberSettingsVersion(settings)
     val enabled = remember(settingsVersion) { settings.isLocationSceneEnabled() }
@@ -473,12 +475,7 @@ internal fun AmbientWeatherScene(
         BoxWithConstraints(
             modifier.fillMaxSize()
                 .weatherGlass(spec, snapshot, presentation.clock, { 0f }, rise = riseStage)
-                .dismissOnTouch(onDismiss, onDoubleTapSpeak = {
-                    ScreensaverSpeech.speak(
-                        speechContext,
-                        screensaverSpeechText(speechContext, snapshot, presentation.units, minute),
-                    )
-                })
+                .dismissOnTouch(onDismiss)
                 .then(if (timeline != null && !autoAnimate) Modifier.timelineGestures(timeline, scope, stepPx, onVerticalDrag = {}, onVerticalEnd = {}) else Modifier),
         ) {
             WeatherSkyBackground(snapshot, presentation.clock, presentation.palette, { 0f }, riseStage)
@@ -565,7 +562,12 @@ internal fun AmbientWeatherScene(
                     }
                 }
             }
-            DndToggleButton()
+            DndToggleButton(onSpeak = {
+                ScreensaverSpeech.speak(
+                    speechContext,
+                    screensaverSpeechText(speechContext, snapshot, presentation.units, minute),
+                )
+            })
         }
     }
 }
@@ -608,12 +610,7 @@ internal fun AmbientBigScene(
         BoxWithConstraints(
             modifier.fillMaxSize()
                 .weatherGlass(spec, snapshot, presentation.clock, { 0f }, rise = riseStage)
-                .dismissOnTouch(onDismiss, onDoubleTapSpeak = {
-                    ScreensaverSpeech.speak(
-                        speechContext,
-                        screensaverSpeechText(speechContext, snapshot, presentation.units, minute),
-                    )
-                }),
+                .dismissOnTouch(onDismiss),
         ) {
             WeatherSkyBackground(snapshot, presentation.clock, presentation.palette, { 0f }, riseStage)
             WeatherEffects(
@@ -784,7 +781,12 @@ internal fun AmbientBigScene(
                     }
                 }
             }
-            DndToggleButton()
+            DndToggleButton(onSpeak = {
+                ScreensaverSpeech.speak(
+                    speechContext,
+                    screensaverSpeechText(speechContext, snapshot, presentation.units, minute),
+                )
+            })
         }
     }
 }
@@ -796,17 +798,16 @@ private const val TIMELINE_STEP_MS = 900
 
 private fun Modifier.dismissOnTouch(
     onDismiss: (() -> Unit)?,
-    onDoubleTapSpeak: (() -> Unit)? = null,
 ): Modifier =
     if (onDismiss == null) {
         this
     } else {
-        // Double-tap speaks (long-press triggers the system dream shortcut
-        // popup instead); single tap still dismisses after the double-tap window.
-        this.pointerInput(onDismiss, onDoubleTapSpeak) {
+        // Single tap dismisses. The weather brief is spoken from the
+        // dedicated Speak pill in the top row instead: double-tap used
+        // to do it, but errant second taps dismissed the dream.
+        this.pointerInput(onDismiss) {
             detectTapGestures(
                 onTap = { onDismiss() },
-                onDoubleTap = { onDoubleTapSpeak?.invoke() },
             )
         }
     }
@@ -816,7 +817,7 @@ private fun voiceParams(): Bundle = Bundle().apply {
     putFloat(android.speech.tts.TextToSpeech.Engine.KEY_PARAM_VOLUME, 0.35f)
 }
 
-/** Singleton TTS for the screensaver double-tap: speaks the time (and
+/** Singleton TTS for the screensaver Speak pill: speaks the time (and
  *  temperature when known) without holding a heavy engine per press. */
 private object ScreensaverSpeech {
     private var tts: android.speech.tts.TextToSpeech? = null
@@ -1051,8 +1052,44 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
     }
 }
 
+/**
+ * Speak pill in the screensaver's top row: same utterance as the
+ * double-tap, but a dedicated tap target — the double-tap sometimes
+ * lands as two single taps and dismisses the dream instead.
+ * [onSpeak] is re-evaluated per press (via rememberUpdatedState).
+ */
 @Composable
-private fun DndToggleButton() {
+private fun SpeakButton(onSpeak: () -> Unit) {
+    val speak = androidx.compose.runtime.rememberUpdatedState(onSpeak)
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = Color.Black.copy(alpha = 0.55f),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.7f)),
+        modifier = Modifier.clickable { speak.value() },
+    ) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                painterResource(R.drawable.rounded_volume_up_24),
+                contentDescription = "Speak weather",
+                tint = Color.White,
+                modifier = Modifier.size(28.dp),
+            )
+            Text(
+                "Speak",
+                color = Color.White,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DndToggleButton(onSpeak: (() -> Unit)? = null) {
     val context = LocalContext.current
     val nm = remember(context) { context.getSystemService(NotificationManager::class.java) }
     var filter by remember(context) {
@@ -1071,6 +1108,7 @@ private fun DndToggleButton() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (onSpeak != null) SpeakButton(onSpeak)
             Surface(
                 shape = RoundedCornerShape(50),
                 color = if (dndOn) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.55f),

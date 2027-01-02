@@ -103,7 +103,7 @@ private fun WeatherTimeWidgetRoot(defaultForecast: WidgetForecast, skyline: Bool
     val spacing = remember(revision, mode) { resolveSpacing(context, appWidgetId, mode) }
     val current = weather ?: return
     val skylineScene = if (skyline) {
-        com.walkerware.climate.ui.features.weather.rememberLocationScene(current.snapshot)
+        com.walkerware.climate.ui.features.weather.rememberLocationScene(current.snapshot, context)
     } else {
         null
     }
