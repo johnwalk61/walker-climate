@@ -46,11 +46,13 @@ import com.walkerware.climate.data.repository.SettingsRepository
 import com.walkerware.climate.ui.features.weather.KelvinHat
 import com.walkerware.climate.ui.features.weather.bonnetWanted
 import com.walkerware.climate.ui.features.weather.ballCapWanted
+import com.walkerware.climate.ui.features.weather.camoSunWanted
 import com.walkerware.climate.ui.features.weather.flatCapWanted
 import com.walkerware.climate.ui.features.weather.glengarryWanted
 import com.walkerware.climate.ui.features.weather.toqueWanted
 import com.walkerware.climate.ui.features.weather.giantsCapWanted
 import com.walkerware.climate.ui.features.weather.tilleyWanted
+import com.walkerware.climate.ui.features.weather.tweedCapWanted
 import com.walkerware.climate.ui.features.weather.rainHatWanted
 import com.walkerware.climate.ui.features.weather.snowHatWanted
 import com.walkerware.climate.ui.features.weather.WeatherPalette
@@ -440,7 +442,9 @@ class ClimateWallpaperService : WallpaperService() {
             val figH = minOf(height * 0.60f, width * 0.66f * (1441f / 890f))
             val figW = figH * (890f / 1441f)
             val left = (width - figW) / 2f
-            val bottom = height * 0.92f
+            // Raised into the upper screen so the home-screen icon rows sit
+            // below him instead of hiding him (was 0.92 = near the bottom).
+            val bottom = height * 0.74f
             val top = bottom - figH
             val rect = RectF(left, top, left + figW, bottom)
             canvas.drawBitmap(bmp(baseRes), null, rect, funkoPaint)
@@ -465,6 +469,8 @@ class ClimateWallpaperService : WallpaperService() {
                 tilleyWanted() -> KelvinHat.TILLEY
                 glengarryWanted() -> KelvinHat.GLENGARRY
                 ballCapWanted() -> KelvinHat.BALL_CAP
+                camoSunWanted() -> KelvinHat.CAMO_SUN
+                tweedCapWanted() -> KelvinHat.TWEED_CAP
                 // Toque is puffer-only: only while band 0 is worn.
                 toqueWanted() && bandIdx == 0 -> KelvinHat.TOQUE
                 else -> KelvinHat.NONE
@@ -479,6 +485,8 @@ class ClimateWallpaperService : WallpaperService() {
             KelvinHat.TILLEY -> R.drawable.hat_tilley
             KelvinHat.GLENGARRY -> R.drawable.hat_glengarry
             KelvinHat.BALL_CAP -> R.drawable.hat_ballcap
+            KelvinHat.CAMO_SUN -> R.drawable.hat_camo
+            KelvinHat.TWEED_CAP -> R.drawable.hat_tweed
             KelvinHat.TOQUE -> R.drawable.hat_toque
             KelvinHat.RAIN -> R.drawable.hat_rain
             KelvinHat.SNOW -> R.drawable.hat_trapper
