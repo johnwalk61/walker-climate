@@ -557,7 +557,7 @@ internal fun AmbientWeatherScene(
                         Box(
                             Modifier.align(Alignment.TopCenter).padding(top = with(LocalDensity.current) { maxHeightPx.toDp() * 0.30f }),
                         ) {
-                            WhatToWearIcon(snapshot.feelsLikeC, rainHat = rainHatWanted(snapshot), snowHat = snowHatWanted(snapshot), flatCap = flatCapWanted(minute), giantsCap = giantsCapWanted(minute), bonnet = bonnetWanted(minute))
+                            WhatToWearIcon(snapshot.feelsLikeC, rainHat = rainHatWanted(snapshot), snowHat = snowHatWanted(snapshot), flatCap = flatCapWanted(minute), giantsCap = giantsCapWanted(minute), bonnet = bonnetWanted(minute), tilley = tilleyWanted(minute), glengarry = glengarryWanted(minute), ballCap = ballCapWanted(minute), toque = toqueWanted(minute))
                         }
                     }
                 }
@@ -712,7 +712,7 @@ internal fun AmbientBigScene(
                 ) {
                     if (snapshot != null) {
                         Box(Modifier.align(Alignment.Center)) {
-                            WhatToWearIcon(snapshot.feelsLikeC, cycleIndex = if (cyclingOutfit) (minute / 300_000L).toInt() else null, rainHat = rainHatWanted(snapshot), snowHat = snowHatWanted(snapshot), flatCap = flatCapWanted(minute), giantsCap = giantsCapWanted(minute), bonnet = bonnetWanted(minute))
+                            WhatToWearIcon(snapshot.feelsLikeC, cycleIndex = if (cyclingOutfit) (minute / 300_000L).toInt() else null, rainHat = rainHatWanted(snapshot), snowHat = snowHatWanted(snapshot), flatCap = flatCapWanted(minute), giantsCap = giantsCapWanted(minute), bonnet = bonnetWanted(minute), tilley = tilleyWanted(minute), glengarry = glengarryWanted(minute), ballCap = ballCapWanted(minute), toque = toqueWanted(minute))
                         }
                     }
                     if (portrait) {
@@ -879,13 +879,26 @@ internal fun snowHatWanted(snapshot: WeatherSnapshot): Boolean {
 }
 
 /**
- * Casual hat for the current 1-minute window: 0 = tartan flat cap,
- * 1 = Giants cap, 2 = tartan bonnet, 3 = bald. Keyed to the clock (not
- * the weather refresh) so Kelvin changes hats every minute in the app,
- * on the screensaver and on the live wallpaper in step.
+ * Casual hat for the current 1-minute window, in RANDOM order: each
+ * 8-minute block shuffles all 8 slots (0 = flat cap, 1 = Giants cap,
+ * 2 = bonnet, 3 = Tilley, 4 = Glengarry, 5 = ball cap, 6 = toque
+ * (puffer-only, gated by the caller), 7 = bald) with a seed derived
+ * from the block, so every look appears once per block in an
+ * unpredictable order — and app/screensaver/wallpaper stay in step.
  */
-internal fun casualHatWanted(nowMillis: Long = System.currentTimeMillis()): Int =
-    (((nowMillis / 60_000L) % 4L) + 4L).toInt() % 4
+internal fun casualHatWanted(nowMillis: Long = System.currentTimeMillis()): Int {
+    val minute = nowMillis / 60_000L
+    val block = Math.floorDiv(minute, 8L)
+    val slot = Math.floorMod(minute, 8L).toInt()
+    val order = (0..7).toMutableList()
+    var seed = block * 2654435761L + 1013904223L
+    for (i in order.lastIndex downTo 1) {
+        seed = seed * 1664525L + 1013904223L
+        val j = ((seed ushr 16) % (i + 1)).toInt()
+        val tmp = order[i]; order[i] = order[j]; order[j] = tmp
+    }
+    return order[slot]
+}
 
 internal fun flatCapWanted(nowMillis: Long = System.currentTimeMillis()): Boolean = casualHatWanted(nowMillis) == 0
 
@@ -893,8 +906,16 @@ internal fun giantsCapWanted(nowMillis: Long = System.currentTimeMillis()): Bool
 
 internal fun bonnetWanted(nowMillis: Long = System.currentTimeMillis()): Boolean = casualHatWanted(nowMillis) == 2
 
+internal fun tilleyWanted(nowMillis: Long = System.currentTimeMillis()): Boolean = casualHatWanted(nowMillis) == 3
+
+internal fun glengarryWanted(nowMillis: Long = System.currentTimeMillis()): Boolean = casualHatWanted(nowMillis) == 4
+
+internal fun ballCapWanted(nowMillis: Long = System.currentTimeMillis()): Boolean = casualHatWanted(nowMillis) == 5
+
+internal fun toqueWanted(nowMillis: Long = System.currentTimeMillis()): Boolean = casualHatWanted(nowMillis) == 6
+
 /** The single hat Kelvin is wearing right now (0 = none/bald). */
-internal enum class KelvinHat { NONE, FLAT_CAP, GIANTS_CAP, BONNET, RAIN, SNOW }
+internal enum class KelvinHat { NONE, FLAT_CAP, GIANTS_CAP, BONNET, TILLEY, GLENGARRY, BALL_CAP, TOQUE, RAIN, SNOW }
 
 /** Poof burst shown between a hat shrinking away and the next growing in. */
 @Composable
@@ -927,7 +948,7 @@ private fun androidx.compose.foundation.layout.BoxScope.HatPoof(scale: Float, pr
 }
 
 @Composable
-internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, cycleIndex: Int? = null, scale: Float = 1f, tapToCycle: Boolean = false, captionTemp: String? = null, rainHat: Boolean = false, snowHat: Boolean = false, flatCap: Boolean = false, giantsCap: Boolean = false, bonnet: Boolean = false, showName: Boolean = false) {
+internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, cycleIndex: Int? = null, scale: Float = 1f, tapToCycle: Boolean = false, captionTemp: String? = null, rainHat: Boolean = false, snowHat: Boolean = false, flatCap: Boolean = false, giantsCap: Boolean = false, bonnet: Boolean = false, tilley: Boolean = false, glengarry: Boolean = false, ballCap: Boolean = false, toque: Boolean = false, showName: Boolean = false) {
     // Garment overlays are full-canvas cutouts matched to the plain
     // portrait's framing, so they layer pixel-aligned with no offsets.
     // On the screensaver, [cycleIndex] (advanced on every temp/time swap)
@@ -960,7 +981,7 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
         else -> 5
     }
     var tapOverride by remember(bandIdx) { mutableStateOf<Int?>(null) }
-    // Main-page tap demo: one fixed 14-step sequence, advancing every
+    // Main-page tap demo: one fixed 18-step sequence, advancing every
     // second and returning to the temperature-correct outfit at the end.
     //   0..5  the six upper garments (tank-only at 4/5, with the
     //         setting's bottoms for each)
@@ -970,12 +991,17 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
     //   9     flat-cap look (temperature upper garment)
     //   10    Giants-cap look (temperature upper garment)
     //   11    bonnet look (temperature upper garment)
-    //   12    sou'wester look (temperature upper garment)
-    //   13    trapper look (parka)
+    //   12    Tilley look (temperature upper garment)
+    //   13    Glengarry look (temperature upper garment)
+    //   14    ball-cap look (temperature upper garment)
+    //   15    toque look (puffer — its only outfit, demo forces it so
+    //         the look is always demonstrated)
+    //   16    sou'wester look (temperature upper garment)
+    //   17    trapper look (parka)
     // The old modulo cycle could reach the temperature outfit before one
     // of the final hat looks, so a hat was never demonstrated in some
     // starting bands. This fixed sequence always reaches every look.
-    val lookCount = if (tapToCycle) garments.size + 8 else garments.size
+    val lookCount = if (tapToCycle) garments.size + 12 else garments.size
     val demoSteps = (0 until lookCount).toList()
     LaunchedEffect(tapOverride) {
         val cur = tapOverride ?: return@LaunchedEffect
@@ -987,25 +1013,37 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
         tapOverride = if (pos >= demoSteps.size) null else demoSteps[pos]
     }
     val lookIdx = cycleIndex?.mod(garments.size) ?: tapOverride ?: bandIdx
-    val demoRain = tapToCycle && lookIdx == garments.size + 6
-    val demoSnow = tapToCycle && lookIdx == garments.size + 7
+    val demoRain = tapToCycle && lookIdx == garments.size + 10
+    val demoSnow = tapToCycle && lookIdx == garments.size + 11
     val demoFlatCap = tapToCycle && lookIdx == garments.size + 3
     val demoGiantsCap = tapToCycle && lookIdx == garments.size + 4
     val demoBonnet = tapToCycle && lookIdx == garments.size + 5
+    val demoTilley = tapToCycle && lookIdx == garments.size + 6
+    val demoGlengarry = tapToCycle && lookIdx == garments.size + 7
+    val demoBallCap = tapToCycle && lookIdx == garments.size + 8
+    val demoToque = tapToCycle && lookIdx == garments.size + 9
     val shownIdx = when (lookIdx) {
-        garments.size, garments.size + 1, garments.size + 2, garments.size + 3, garments.size + 4, garments.size + 5, garments.size + 6, garments.size + 7 -> if (demoSnow) 0 else bandIdx
+        garments.size + 11 -> 0
+        garments.size + 9 -> 0
+        garments.size, garments.size + 1, garments.size + 2, garments.size + 3, garments.size + 4, garments.size + 5, garments.size + 6, garments.size + 7, garments.size + 8, garments.size + 10 -> bandIdx
         else -> lookIdx
     }
     val garment = garments[shownIdx]
     // Demo hats override weather hats so each is always shown. Outside
     // the demo, snow takes precedence over rain, and both override the
-    // casual hats (flat cap / Giants cap / bonnet, 1-minute rotation).
-    val anyDemoCasual = demoFlatCap || demoGiantsCap || demoBonnet
+    // casual hats (1-minute rotation). The toque is puffer-only: in the
+    // rotation it appears only while the puffer is worn (shownIdx 0),
+    // otherwise that minute is bald; the demo forces puffer+toque.
+    val anyDemoCasual = demoFlatCap || demoGiantsCap || demoBonnet || demoTilley || demoGlengarry || demoBallCap || demoToque
     val showSnowHat = demoSnow || (!demoRain && !anyDemoCasual && snowHat)
     val showRainHat = demoRain || (!demoSnow && !anyDemoCasual && rainHat && !snowHat)
-    val showFlatCap = demoFlatCap || (!demoRain && !demoSnow && !demoGiantsCap && !demoBonnet && !rainHat && !snowHat && flatCap)
-    val showGiantsCap = demoGiantsCap || (!demoRain && !demoSnow && !demoFlatCap && !demoBonnet && !rainHat && !snowHat && giantsCap)
-    val showBonnet = demoBonnet || (!demoRain && !demoSnow && !demoFlatCap && !demoGiantsCap && !rainHat && !snowHat && bonnet)
+    val showFlatCap = demoFlatCap || (!demoRain && !demoSnow && !demoGiantsCap && !demoBonnet && !demoTilley && !demoGlengarry && !demoBallCap && !demoToque && !rainHat && !snowHat && flatCap)
+    val showGiantsCap = demoGiantsCap || (!demoRain && !demoSnow && !demoFlatCap && !demoBonnet && !demoTilley && !demoGlengarry && !demoBallCap && !demoToque && !rainHat && !snowHat && giantsCap)
+    val showBonnet = demoBonnet || (!demoRain && !demoSnow && !demoFlatCap && !demoGiantsCap && !demoTilley && !demoGlengarry && !demoBallCap && !demoToque && !rainHat && !snowHat && bonnet)
+    val showTilley = demoTilley || (!demoRain && !demoSnow && !demoFlatCap && !demoGiantsCap && !demoBonnet && !demoGlengarry && !demoBallCap && !demoToque && !rainHat && !snowHat && tilley)
+    val showGlengarry = demoGlengarry || (!demoRain && !demoSnow && !demoFlatCap && !demoGiantsCap && !demoBonnet && !demoTilley && !demoBallCap && !demoToque && !rainHat && !snowHat && glengarry)
+    val showBallCap = demoBallCap || (!demoRain && !demoSnow && !demoFlatCap && !demoGiantsCap && !demoBonnet && !demoTilley && !demoGlengarry && !demoToque && !rainHat && !snowHat && ballCap)
+    val showToque = demoToque || (!demoRain && !demoSnow && !demoFlatCap && !demoGiantsCap && !demoBonnet && !demoTilley && !demoGlengarry && !demoBallCap && !rainHat && !snowHat && toque && shownIdx == 0)
     // Hat identity drives the shrink -> poof -> grow transition: whenever
     // it changes, the old hat shrinks away, a poof bursts on his head,
     // then the new hat grows in (bald just poofs and stays bald).
@@ -1015,6 +1053,10 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
         showFlatCap -> KelvinHat.FLAT_CAP
         showGiantsCap -> KelvinHat.GIANTS_CAP
         showBonnet -> KelvinHat.BONNET
+        showTilley -> KelvinHat.TILLEY
+        showGlengarry -> KelvinHat.GLENGARRY
+        showBallCap -> KelvinHat.BALL_CAP
+        showToque -> KelvinHat.TOQUE
         else -> KelvinHat.NONE
     }
     var displayedHat by remember { mutableStateOf(currentHat) }
@@ -1057,7 +1099,11 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
             9 -> "Flat cap $captionTemp"
             10 -> "Giants cap $captionTemp"
             11 -> "Bonnet $captionTemp"
-            12 -> "Sou'wester! $captionTemp"
+            12 -> "Tilley $captionTemp"
+            13 -> "Glengarry $captionTemp"
+            14 -> "Ball cap $captionTemp"
+            15 -> "Toque $captionTemp"
+            16 -> "Sou'wester! $captionTemp"
             else -> "Trapper hat! $captionTemp"
         }
     } else null
@@ -1117,6 +1163,10 @@ internal fun WhatToWearIcon(feelsLikeC: Double, modifier: Modifier = Modifier, c
                 KelvinHat.FLAT_CAP -> R.drawable.hat_flatcap
                 KelvinHat.GIANTS_CAP -> R.drawable.hat_giants
                 KelvinHat.BONNET -> R.drawable.hat_bonnet
+                KelvinHat.TILLEY -> R.drawable.hat_tilley
+                KelvinHat.GLENGARRY -> R.drawable.hat_glengarry
+                KelvinHat.BALL_CAP -> R.drawable.hat_ballcap
+                KelvinHat.TOQUE -> R.drawable.hat_toque
                 KelvinHat.RAIN -> R.drawable.hat_rain
                 KelvinHat.SNOW -> R.drawable.hat_trapper
                 KelvinHat.NONE -> 0

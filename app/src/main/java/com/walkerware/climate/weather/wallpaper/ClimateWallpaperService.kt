@@ -45,8 +45,12 @@ import com.walkerware.climate.R
 import com.walkerware.climate.data.repository.SettingsRepository
 import com.walkerware.climate.ui.features.weather.KelvinHat
 import com.walkerware.climate.ui.features.weather.bonnetWanted
+import com.walkerware.climate.ui.features.weather.ballCapWanted
 import com.walkerware.climate.ui.features.weather.flatCapWanted
+import com.walkerware.climate.ui.features.weather.glengarryWanted
+import com.walkerware.climate.ui.features.weather.toqueWanted
 import com.walkerware.climate.ui.features.weather.giantsCapWanted
+import com.walkerware.climate.ui.features.weather.tilleyWanted
 import com.walkerware.climate.ui.features.weather.rainHatWanted
 import com.walkerware.climate.ui.features.weather.snowHatWanted
 import com.walkerware.climate.ui.features.weather.WeatherPalette
@@ -458,6 +462,11 @@ class ClimateWallpaperService : WallpaperService() {
                 flatCapWanted() -> KelvinHat.FLAT_CAP
                 giantsCapWanted() -> KelvinHat.GIANTS_CAP
                 bonnetWanted() -> KelvinHat.BONNET
+                tilleyWanted() -> KelvinHat.TILLEY
+                glengarryWanted() -> KelvinHat.GLENGARRY
+                ballCapWanted() -> KelvinHat.BALL_CAP
+                // Toque is puffer-only: only while band 0 is worn.
+                toqueWanted() && bandIdx == 0 -> KelvinHat.TOQUE
                 else -> KelvinHat.NONE
             }
             drawHatTransition(canvas, rect, targetHat)
@@ -467,6 +476,10 @@ class ClimateWallpaperService : WallpaperService() {
             KelvinHat.FLAT_CAP -> R.drawable.hat_flatcap
             KelvinHat.GIANTS_CAP -> R.drawable.hat_giants
             KelvinHat.BONNET -> R.drawable.hat_bonnet
+            KelvinHat.TILLEY -> R.drawable.hat_tilley
+            KelvinHat.GLENGARRY -> R.drawable.hat_glengarry
+            KelvinHat.BALL_CAP -> R.drawable.hat_ballcap
+            KelvinHat.TOQUE -> R.drawable.hat_toque
             KelvinHat.RAIN -> R.drawable.hat_rain
             KelvinHat.SNOW -> R.drawable.hat_trapper
             KelvinHat.NONE -> 0
