@@ -39,8 +39,8 @@ android {
         applicationId = "com.walker.walkerclimate"
         minSdk = 26
         targetSdk = 37
-        versionCode = 121
-        versionName = "1.96.6"
+        versionCode = 122
+        versionName = "1.96.7"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
